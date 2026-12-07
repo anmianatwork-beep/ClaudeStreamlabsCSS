@@ -270,13 +270,13 @@
     <div class="tab-head"><h2 x-text="curTab.label"></h2><p x-text="curTab.desc"></p></div>
 
     <!-- 第一次使用：簡短引導（可關閉） -->
-    <template x-if="!ui.welcomeDone && ui.tab === 'basic'">
+    <template x-if="!ui.welcomeDone && ui.tab === 'themes'">
       <div class="welcome">
         <b class="t">👋 歡迎使用 Claude客製化Streamlabs聊天室</b>
         左邊調整樣式，右邊即時預覽；做好後按右上角「匯出 CSS」，貼進 Streamlabs 就完成了。<br>
         不想從零開始？先按一個<b>快速主題</b>或 🎲 隨機；改壞了按 <b>↶ 上一步</b>（Ctrl+Z）。
         <div class="steps">
-          <span><b>1</b>基礎 / 版面</span><span><b>2</b>名稱框・頭像</span><span><b>3</b>裝飾格</span><span><b>4</b>匯出 CSS</span>
+          <span><b>1</b>快速主題 / 版面</span><span><b>2</b>名稱框・頭像</span><span><b>3</b>裝飾格</span><span><b>4</b>匯出 CSS</span>
         </div>
         <button class="btn" style="margin-top:8px" @click="ui.tab = 'quick'; ui.wiz = 0">🧭 完全沒概念？一步一步快速設定</button>
         <div class="row" style="margin:8px 0 0">
@@ -286,7 +286,7 @@
       </div>
     </template>
 
-    <!-- ===== 基礎 ===== -->
+    <!-- ===== 快速設定 ===== -->
     <section x-show="ui.tab === 'quick'">
       <div class="wiz">
         <div class="wiz-intro">
@@ -466,7 +466,7 @@
           <h4>6. 完成！接下來可以…</h4>
           <div class="wiz-opts">
             <button class="wiz-opt" @click="ui.tab = 'deco'"><em>✦</em><b>加上裝飾圖</b><small>到「裝飾格」放蝴蝶結、星星、耳朵等裝飾</small></button>
-            <button class="wiz-opt" @click="ui.tab = 'basic'"><em>🎨</em><b>換配色 / 字體</b><small>套用快速主題，或調整字體與文字效果</small></button>
+            <button class="wiz-opt" @click="ui.tab = 'themes'"><em>🎨</em><b>換配色 / 字體</b><small>套用快速主題，或到「字體」調整字體與文字效果</small></button>
             <button class="wiz-opt" @click="exportSettings()"><em>💾</em><b>存檔</b><small>備份起來，之後可以繼續修改</small></button>
             <button class="wiz-opt" @click="openExport()"><em>➜</em><b>匯出 CSS</b><small>複製後貼到 Streamlabs 的 Chat Box</small></button>
           </div>
@@ -481,23 +481,10 @@
       </div>
     </section>
 
-    <section x-show="ui.tab === 'basic'">
+    <!-- ===== 快速主題 ===== -->
+    <section x-show="ui.tab === 'themes'">
       <details open>
-        <summary>聊天室在畫面上的位置</summary>
-        <p class="hint">套用主題後超出預覽框、或裝飾被邊緣截掉時，在這裡移動整個聊天室。右上角的「縮放」可以把預覽縮小，看到框外的空間。</p>
-        <template x-for="r in R.layout.filter(r => ['edgeL', 'edge', 'shiftX', 'shiftY', 'gap'].includes(r.k))" :key="r.k">
-          <div class="row"><label x-text="r.l"></label>
-            <input type="range" :min="r.min" :max="r.max" x-model.number="s.layout[r.k]">
-            <input type="number" class="num" :min="r.min * 3" :max="r.max * 3" x-model.number="s.layout[r.k]"><span class="unit">px</span></div>
-        </template>
-        <div class="row" x-show="s.sides.mode === 'alternate'"><label>左右距離</label>
-          <input type="range" min="-100" max="500" step="5" x-model.number="s.sides.inset">
-          <input type="number" class="num" min="-400" max="1200" x-model.number="s.sides.inset"><span class="unit">px</span></div>
-        <div class="row"><label></label><button class="mini" @click="Object.assign(s.layout, { edgeL: 50, edge: 10, shiftX: 0, shiftY: 0 }); s.sides.inset = 0" title="左邊距 50（預留側邊裝飾空間）、右 / 下邊距 10，位移與左右距離歸零">位置回到預設</button></div>
-      </details>
-
-      <details open>
-        <summary>快速主題（一鍵套用）</summary>
+        <summary>快速主題（點一下就套用）</summary>
         <p class="hint">點一下就套用配色、形狀、排法、頭像開關、名字與徽章位置、動畫；你上傳的圖片、裝飾、字體、聊天室位置與特殊框規則都不會被動到。不喜歡就按「↶ 上一步」。</p>
         <div class="row" style="margin:6px 0">
           <button class="btn" @click="randomize()" style="flex:1">🎲 全樣式隨機</button>
@@ -518,12 +505,11 @@
           </template>
         </div>
       </details>
-      <details open>
-        <summary>顯示元素</summary>
-        <div class="row"><label>使用者名稱</label><input type="checkbox" x-model="s.display.username"></div>
-        <div class="row"><label>徽章</label><input type="checkbox" x-model="s.display.badges"></div>
-        <p class="hint">頭像開關在「頭像」分頁。</p>
-      </details>
+    </section>
+
+    <!-- ===== 字體 ===== -->
+    <section x-show="ui.tab === 'basic'">
+
       <datalist id="cg-fonts">
         <template x-for="it in s.font.imports" :key="'dl' + it.family"><option :value="famValue(it.family)"></option></template>
         <option value="sans-serif"></option><option value="serif"></option><option value="monospace"></option>
@@ -590,48 +576,24 @@
         <p class="warn" x-show="s.font.emoteSolo > 0 && !s.js.enabled">需要啟用 JS 標記才會生效 <button class="mini" @click="s.js.enabled = true">啟用 JS 標記</button>（匯出時記得把 JS 一起貼到 Streamlabs 的 JS 分頁）</p>
         <div class="row"><label>名稱用平台色</label><input type="checkbox" x-model="s.font.name.useUserColor"></div>
       </details>
-      <details open>
-        <summary>圖片壓縮（上傳時套用）</summary>
-        <div class="row"><label>最大邊長</label>
-          <input type="range" min="300" max="500" step="10" x-model.number="s.compress.maxSide">
-          <input type="number" class="num" min="100" max="1000" x-model.number="s.compress.maxSide"><span class="unit">px</span></div>
-        <div class="row"><label>格式</label>
-          <div class="seg">
-            <button :class="{ on: s.compress.format === 'webp' }" @click="s.compress.format = 'webp'">WebP（保留透明）</button>
-            <button :class="{ on: s.compress.format === 'jpeg' }" @click="s.compress.format = 'jpeg'">JPEG（無透明）</button>
-          </div></div>
-        <div class="row"><label>品質</label>
-          <input type="range" min="0.3" max="1" step="0.05" x-model.number="s.compress.quality">
-          <input type="number" class="num" min="0.1" max="1" step="0.05" x-model.number="s.compress.quality"><span class="unit"></span></div>
-        <p class="warn" x-show="s.compress.format === 'jpeg'">JPEG 沒有透明：裝飾圖、頭像的透明處會變成黑色，只建議用在對話框底圖。</p>
-        <p class="warn">注意：動圖（GIF / WebP / APNG）無法進行壓縮，且體積較大，強烈建議使用「網址」模式。上傳動圖會自動偵測並保留動畫。</p>
-        <p class="hint">色塊少的小圖若存成 PNG 反而更小，會自動選 PNG。裝飾圖其實只會顯示 48px 左右，最大邊長可以再調小。</p>
-        <button class="mini" @click="recompressAll()">用目前設定重新壓縮所有已上傳圖片</button>
-      </details>
-      <details open x-show="urlAssets.length" class="url-list">
-        <summary x-text="`網址圖片（${urlAssets.length}）`"></summary>
-        <template x-for="a in urlAssets" :key="a.id">
-          <div class="item">
-            <div class="row" style="margin:2px 0">
-              <div class="avthumb" style="border-radius:4px; background-size:contain; background-repeat:no-repeat" :style="thumb(a.id)"></div>
-              <span :class="'st-' + (a.status || 'ok')" x-text="({ ok: '✓ 正常', error: '✗ 讀取失敗', checking: '… 檢查中' })[a.status || 'ok']"></span>
-              <span x-show="a.animated" class="hint" style="margin:0">動圖</span>
-              <span style="flex:1"></span>
-              <button class="mini" @click="reloadUrlAsset(a.id)">重新載入</button>
-              <button class="mini" @click="askUrl(null, a.id)">更換</button>
-            </div>
-            <code x-text="a.url"></code>
-            <div class="hint" x-show="a.err" x-text="a.err"></div>
-            <div class="hint" x-show="a.status === 'ok' && a.fetched">可旋轉 / 裁圓角（網站允許讀取內容）</div>
-          </div>
-        </template>
-        <button class="mini" @click="checkAllUrls()">全部重新檢查</button>
-      </details>
     </section>
 
     <!-- ===== 版面 ===== -->
     <section x-show="ui.tab === 'layout'">
       <p class="hint" x-show="s.alt.enabled" style="background:#262338; border:1px solid #4a3d7a; border-radius:8px; padding:6px 10px">已啟用 A/B 交替：這一頁的設定會<b>同時套用到 A 和 B</b>。要讓 B 的寬度、高度、內距、圓角、形狀不一樣，到「左右/AB」的<b>「B 對話框尺寸與外形」</b>勾選單獨調整。<button class="mini" @click="ui.tab = 'roles'">→ 前往</button></p>
+      <details open>
+        <summary>聊天室在畫面上的位置</summary>
+        <p class="hint">套用主題後超出預覽框、或裝飾被邊緣截掉時，在這裡移動整個聊天室。右上角的「縮放」可以把預覽縮小，看到框外的空間。</p>
+        <template x-for="r in R.layout.filter(r => ['edgeL', 'edge', 'shiftX', 'shiftY', 'gap'].includes(r.k))" :key="r.k">
+          <div class="row"><label x-text="r.l"></label>
+            <input type="range" :min="r.min" :max="r.max" x-model.number="s.layout[r.k]">
+            <input type="number" class="num" :min="r.min * 3" :max="r.max * 3" x-model.number="s.layout[r.k]"><span class="unit">px</span></div>
+        </template>
+        <div class="row" x-show="s.sides.mode === 'alternate'"><label>左右距離</label>
+          <input type="range" min="-100" max="500" step="5" x-model.number="s.sides.inset">
+          <input type="number" class="num" min="-400" max="1200" x-model.number="s.sides.inset"><span class="unit">px</span></div>
+        <div class="row"><label></label><button class="mini" @click="Object.assign(s.layout, { edgeL: 50, edge: 10, shiftX: 0, shiftY: 0 }); s.sides.inset = 0" title="左邊距 50（預留側邊裝飾空間）、右 / 下邊距 10，位移與左右距離歸零">位置回到預設</button></div>
+      </details>
       <details open>
         <summary>排列</summary>
         <div class="row"><label>整體方向</label>
@@ -799,6 +761,12 @@
     <!-- ===== 名稱框 ===== -->
     <section x-show="ui.tab === 'name'">
       <details open>
+        <summary>顯示元素</summary>
+        <div class="row"><label>使用者名稱</label><input type="checkbox" x-model="s.display.username"></div>
+        <div class="row"><label>徽章</label><input type="checkbox" x-model="s.display.badges"></div>
+        <p class="hint">頭像開關在「頭像」分頁。兩個都關掉時，名稱框不會顯示。</p>
+      </details>
+      <details open>
         <summary>名字長度</summary>
         <div class="row"><label>超過幾字省略</label>
           <input type="range" min="0" max="30" x-model.number="s.layout.nameMaxChars">
@@ -819,7 +787,15 @@
         <div class="row"><label>徽章大小</label>
           <input type="range" min="10" max="40" x-model.number="s.nameplate.badgeSize">
           <input type="number" class="num" min="10" max="40" x-model.number="s.nameplate.badgeSize"><span class="unit">px</span></div>
-        <p class="hint" x-show="!s.display.badges">目前沒有顯示徽章（到「基礎 → 顯示元素」或快速設定第 3 步打開）；點上面任一個位置也會自動打開。</p>
+        <div class="row"><label>徽章 X</label>
+          <input type="range" min="-60" max="60" x-model.number="s.nameplate.badgeX">
+          <input type="number" class="num" min="-300" max="300" x-model.number="s.nameplate.badgeX"><span class="unit">px</span></div>
+        <div class="row"><label>徽章 Y</label>
+          <input type="range" min="-40" max="40" x-model.number="s.nameplate.badgeY">
+          <input type="number" class="num" min="-200" max="200" x-model.number="s.nameplate.badgeY"><span class="unit">px</span></div>
+        <div class="row"><label></label><button class="mini" @click="s.nameplate.badgeX = 0; s.nameplate.badgeY = 0">徽章位置歸零</button>
+          <span class="hint" style="margin:0">X：正值往右；Y：正值往下。只移動畫面位置，不影響名稱框大小。</span></div>
+        <p class="hint" x-show="!s.display.badges">目前沒有顯示徽章（到「名稱框 → 顯示元素」或快速設定第 3 步打開）；點上面任一個位置也會自動打開。</p>
         <p class="hint">「名稱框外」「名稱框上方」的徽章不佔名稱框的空間，左右位置不會隨右側訊息對調。</p>
       </details>
 
@@ -1332,7 +1308,7 @@
           <p :class="asset(cell.assetId).fetched ? 'hint' : 'warn'"
              x-text="asset(cell.assetId).fetched
                ? '網址圖旋轉：會把旋轉後的版本以 Base64 存進 CSS（只有這格的旋轉副本佔字數，可在「匯出 CSS」看字數）。'
-               : '這張網址圖的網站不允許讀取圖片內容，無法旋轉（可到「基礎 → 網址圖片」按重新載入再試）。'"></p>
+               : '這張網址圖的網站不允許讀取圖片內容，無法旋轉（可到「裝飾格 → 網址圖片」按重新載入再試）。'"></p>
         </template>
         <p class="hint">縮放 1 = 圖片縮進 48×48 的大小。<span x-text="['bubbleBase', 'nameplateBase'].includes(ui.slotTarget) ? '底圖裝飾超出框的部分會被裁掉。' : '這組的圖可以完整浮出框外（用 X/Y 偏移推出去），不會被裁切。'"></span></p>
       </details>
@@ -1419,6 +1395,43 @@
         </div></template>
         <div class="row" style="margin-top:8px"><label>右側訊息鏡像</label><input type="checkbox" x-model="s.chain.mirror"></div>
         <p class="hint" x-show="s.chain.mirror">靠右的訊息：左右兩邊的裝飾互換並翻轉；上下的裝飾左右翻轉（頭在右邊）。</p>
+      </details>
+      <details open>
+        <summary>圖片壓縮（上傳時套用）</summary>
+        <div class="row"><label>最大邊長</label>
+          <input type="range" min="300" max="500" step="10" x-model.number="s.compress.maxSide">
+          <input type="number" class="num" min="100" max="1000" x-model.number="s.compress.maxSide"><span class="unit">px</span></div>
+        <div class="row"><label>格式</label>
+          <div class="seg">
+            <button :class="{ on: s.compress.format === 'webp' }" @click="s.compress.format = 'webp'">WebP（保留透明）</button>
+            <button :class="{ on: s.compress.format === 'jpeg' }" @click="s.compress.format = 'jpeg'">JPEG（無透明）</button>
+          </div></div>
+        <div class="row"><label>品質</label>
+          <input type="range" min="0.3" max="1" step="0.05" x-model.number="s.compress.quality">
+          <input type="number" class="num" min="0.1" max="1" step="0.05" x-model.number="s.compress.quality"><span class="unit"></span></div>
+        <p class="warn" x-show="s.compress.format === 'jpeg'">JPEG 沒有透明：裝飾圖、頭像的透明處會變成黑色，只建議用在對話框底圖。</p>
+        <p class="warn">注意：動圖（GIF / WebP / APNG）無法進行壓縮，且體積較大，強烈建議使用「網址」模式。上傳動圖會自動偵測並保留動畫。</p>
+        <p class="hint">色塊少的小圖若存成 PNG 反而更小，會自動選 PNG。裝飾圖其實只會顯示 48px 左右，最大邊長可以再調小。</p>
+        <button class="mini" @click="recompressAll()">用目前設定重新壓縮所有已上傳圖片</button>
+      </details>
+      <details open x-show="urlAssets.length" class="url-list">
+        <summary x-text="`網址圖片（${urlAssets.length}）`"></summary>
+        <template x-for="a in urlAssets" :key="a.id">
+          <div class="item">
+            <div class="row" style="margin:2px 0">
+              <div class="avthumb" style="border-radius:4px; background-size:contain; background-repeat:no-repeat" :style="thumb(a.id)"></div>
+              <span :class="'st-' + (a.status || 'ok')" x-text="({ ok: '✓ 正常', error: '✗ 讀取失敗', checking: '… 檢查中' })[a.status || 'ok']"></span>
+              <span x-show="a.animated" class="hint" style="margin:0">動圖</span>
+              <span style="flex:1"></span>
+              <button class="mini" @click="reloadUrlAsset(a.id)">重新載入</button>
+              <button class="mini" @click="askUrl(null, a.id)">更換</button>
+            </div>
+            <code x-text="a.url"></code>
+            <div class="hint" x-show="a.err" x-text="a.err"></div>
+            <div class="hint" x-show="a.status === 'ok' && a.fetched">可旋轉 / 裁圓角（網站允許讀取內容）</div>
+          </div>
+        </template>
+        <button class="mini" @click="checkAllUrls()">全部重新檢查</button>
       </details>
     </section>
 
@@ -1839,7 +1852,7 @@
     <h3 id="help-start">一、快速開始（約 3 分鐘）</h3>
     <p><b>完全沒概念？</b>點左邊最上面的 <b>🧭 快速設定</b>，照「訊息方向 → 訊息位置 → 顯示內容 → 額外樣式 → 動畫」一步一步選，右邊預覽會馬上變化。</p>
     <ol>
-      <li>到<b>「基礎」</b>按一個<b>快速主題</b>（<span x-text="THEMES.length"></span> 款，可以依排法分類瀏覽）或 <b>🎲 隨機</b>，先有個底。點一下就套用，不喜歡就按 <b>↶ 上一步</b>。</li>
+      <li>到<b>「快速主題」</b>按一個主題（<span x-text="THEMES.length"></span> 款，可以依排法分類瀏覽）或 <b>🎲 隨機</b>，先有個底。點一下就套用，不喜歡就按 <b>↶ 上一步</b>。</li>
       <li>用左邊各分頁微調：字體、版面、名稱框、頭像。右邊預覽會<b>即時</b>更新。</li>
       <li>到<b>「裝飾格」</b>替對話框或名稱框加上裝飾圖（星星、蝴蝶結、耳朵…）：先點一格，再按「貼上網址」放圖；最下面的「側邊裝飾」可以在訊息四周加上鏈條或花邊。</li>
       <li>滿意後按右上角<b>「匯出 CSS」</b>，照第三節貼進 Streamlabs。</li>
@@ -1850,12 +1863,13 @@
     <table>
       <tr><th style="width:92px">分頁</th><th>可以調整</th></tr>
       <tr><td><b>快速設定</b></td><td>一步一步選：訊息方向、位置（靠左 / 置中 / 靠右 / 一左一右）、要顯示什麼、A/B 交替與特殊框、動畫。</td></tr>
-      <tr><td><b>基礎</b></td><td><b>聊天室位置</b>（左邊距、右 / 下邊距、整體位移、間距、左右距離）、快速主題（<span x-text="THEMES.length"></span> 款，有小預覽與分類）、顯示元素（名稱 / 徽章）、字體（可用 ZeoSeven 字庫）、描邊 / 陰影 / 發光、<b>表情符號大小</b>、<b>純貼圖訊息放大</b>、圖片壓縮。</td></tr>
-      <tr><td><b>版面</b></td><td>排列方向（直式 / 橫式）、<b>訊息方向</b>（新的在下 / 新的在上；橫式為新的在右 / 在左）、對話框寬高、訊息間距、內距、圓角、底色與外框、<b>整體位移 X / Y</b>、字數省略（需 JS）。</td></tr>
+      <tr><td><b>快速主題</b></td><td><span x-text="THEMES.length"></span> 款主題，有小預覽，可依排法分類瀏覽；點一下就套用，也可以 🎲 隨機。</td></tr>
+      <tr><td><b>字體</b></td><td>名稱與訊息的字體（可用 ZeoSeven 字庫）、大小、顏色、描邊 / 陰影 / 發光、<b>表情符號大小</b>、<b>純貼圖訊息放大</b>。</td></tr>
+      <tr><td><b>版面</b></td><td><b>聊天室位置</b>（左邊距、右 / 下邊距、整體位移、間距、左右距離）、排列方向（直式 / 橫式）、<b>訊息方向</b>（新的在下 / 新的在上；橫式為新的在右 / 在左）、對話框寬高、訊息間距、內距、圓角、底色與外框、字數省略（需 JS）。</td></tr>
       <tr><td><b>左右/AB</b></td><td>全部靠左、全部靠右、一左一右（像 LINE）；右側鏡像裝飾。<b>A/B 交替</b>：偶數則可另外設定底色、外框、<b>名稱框</b>（形狀、顏色、固定寬）、<b>訊息文字色</b>、<b>對話框尺寸與外形</b>（寬、高、內距、圓角、形狀：預設跟 A 一樣，勾選才單獨調），並可勾「B 獨立圖片」讓 B 有自己的底圖、裝飾、頭像與名稱框圖。</td></tr>
-      <tr><td><b>名稱框</b></td><td>名稱放在框的上方 / 下方 / 同框、形狀、底色、外框、內距、<b>固定寬</b>（與名稱在框內的位置）、<b>名字字數省略</b>（需 JS）、<b>徽章位置</b>（名稱左邊 / 右邊 / 名稱框外左側 / 外右側 / 名稱框上方）與徽章大小。</td></tr>
+      <tr><td><b>名稱框</b></td><td><b>顯示元素</b>（名稱 / 徽章開關）、名稱放在框的上方 / 下方 / 同框、形狀、底色、外框、內距、<b>固定寬</b>（與名稱在框內的位置）、<b>名字字數省略</b>（需 JS）、<b>徽章位置</b>（名稱左邊 / 右邊 / 名稱框外左側 / 外右側 / 名稱框上方，再用 X / Y 微調）與徽章大小。</td></tr>
       <tr><td><b>頭像</b></td><td>上傳頭像（Streamlabs 拿不到觀眾的真實頭像，這裡放的是統一的角色圖）；可多張<b>依序 / 隨機輪流</b>。</td></tr>
-      <tr><td><b>裝飾格</b></td><td>左上方可切換編輯 <b>A / B 樣式</b>或特殊框；編輯對象依序是「頭像」「名稱框裝飾」「名稱框底圖裝飾」「對話框裝飾」「對話框底圖裝飾」；名稱框與對話框的底圖在各自的「底圖裝飾」裡上傳；最下面還有<b>側邊裝飾</b>（單圖 / 延伸；上、下、左、右四邊各自獨立，同時開兩邊以上需要 JS）。點一格選取後，用「貼上網址」或「本機圖片」放圖，點有圖的格子可以微調大小 / 位置 / 旋轉；每一格可選圖層（<b>前景</b>＝蓋在最上面、<b>背景</b>＝文字下面、<b>對話框後面</b>＝被框擋住只露出框外），還能設<b>自己的進場與持續動畫</b>。</td></tr>
+      <tr><td><b>裝飾格</b></td><td>左上方可切換編輯 <b>A / B 樣式</b>或特殊框；編輯對象依序是「頭像」「名稱框裝飾」「名稱框底圖裝飾」「對話框裝飾」「對話框底圖裝飾」；名稱框與對話框的底圖在各自的「底圖裝飾」裡上傳；最下面還有<b>側邊裝飾</b>（單圖 / 延伸；上、下、左、右四邊各自獨立，同時開兩邊以上需要 JS）。點一格選取後，用「貼上網址」或「本機圖片」放圖，點有圖的格子可以微調大小 / 位置 / 旋轉；每一格可選圖層（<b>前景</b>＝蓋在最上面、<b>背景</b>＝文字下面、<b>對話框後面</b>＝被框擋住只露出框外），還能設<b>自己的進場與持續動畫</b>。最下面是<b>圖片壓縮</b>與<b>網址圖片</b>清單。</td></tr>
       <tr><td><b>動畫</b></td><td>整則訊息的進場動畫、持續動畫（和裝飾格同一套）、進場方向、<b>離場動畫</b>（顯示幾秒後用淡出、滑出、縮小等方式離開，可選方向）、最多顯示幾則。</td></tr>
       <tr><td><b>特殊框</b></td><td>進階：依<b>身分徽章</b>（MOD、訂閱者、主播…）、<b>指定的使用者名字</b>，或<b>訊息裡的特定詞語</b>換成特殊框；每個特殊框都能有自己完全獨立的一套裝飾格（需要 JS 標記，見第五節）。</td></tr>
       <tr><td><b>3D</b></td><td>3D 透視與傾斜。</td></tr>
@@ -1906,9 +1920,9 @@
 
     <h3 id="help-faq">七、常見問題</h3>
     <div class="faq"><b>套用主題後聊天室跑出預覽框外？</b>
-      到「基礎 → 聊天室在畫面上的位置」用整體位移把它移回來；或用預覽右上角的<b>縮放</b>縮小、把「畫面」改成 1920×1080，就能看到框外的部分。</div>
+      到「版面 → 聊天室在畫面上的位置」用整體位移把它移回來；或用預覽右上角的<b>縮放</b>縮小、把「畫面」改成 1920×1080，就能看到框外的部分。</div>
     <div class="faq"><b>一左一右時，兩邊離太遠 / 太近？</b>
-      調「左右距離」（在基礎、左右/AB 與快速設定第 2 步都有）：數字越大，左右兩邊越往中間靠。</div>
+      調「左右距離」（在版面、左右/AB 與快速設定第 2 步都有）：數字越大，左右兩邊越往中間靠。</div>
     <div class="faq"><b>想讓某個人，或含某個詞的訊息用特別的框？</b>
       到「特殊框」按「＋ 依使用者名字」或「＋ 依特定詞語」，填好名字 / 詞語；詞語還可以限定只有特定身分或名字說的才算。勾「獨立裝飾格」就能放一整套專屬裝飾。最後重新複製 <b>CSS 和 JS</b> 貼到 Streamlabs。</div>
     <div class="faq"><b>啟用 A/B 後，寬度、高度要怎麼調？</b>
@@ -1920,7 +1934,7 @@
     <div class="faq"><b>只有貼圖的訊息沒有放大？</b>
       「純貼圖訊息放大」需要啟用 JS 標記，且 JS 分頁要貼上最新的 JS。有文字的訊息不會放大。</div>
     <div class="faq"><b>裝飾放在左邊或上方被截掉了？</b>
-      到「基礎 → 聊天室在畫面上的位置」加大<b>左邊距</b>，或調整<b>整體位移 X / Y</b>（X 往右、Y 往下），整個聊天室會一起移動，裝飾就不會被來源邊緣裁掉；必要時也可以把 OBS 來源調大。</div>
+      到「版面 → 聊天室在畫面上的位置」加大<b>左邊距</b>，或調整<b>整體位移 X / Y</b>（X 往右、Y 往下），整個聊天室會一起移動，裝飾就不會被來源邊緣裁掉；必要時也可以把 OBS 來源調大。</div>
     <div class="faq"><b>選了「對話框後面」，裝飾還是在前面？</b>
       「對話框後面」只對圖層是「背景」的格子有效。點那一格，在下方的「圖層」選「對話框後面」即可（前景的格子永遠蓋在最上面）。</div>
     <div class="faq"><b>側邊裝飾開了好幾邊，Streamlabs 上卻只看到一邊？</b>
@@ -1928,7 +1942,7 @@
     <div class="faq"><b>想讓新訊息出現在最上面？</b>
       到「版面」的<b>訊息方向</b>選「新的在上（舊的往下）」。進場動畫可到「動畫」選從上方滑入。</div>
     <div class="faq"><b>貼上後圖片不見 / 只顯示一半？</b>
-      圖片太大，CSS 被 Streamlabs 截斷了。看工具列「圖片」字數，超過 5 萬就要處理：到「基礎 → 圖片壓縮」調小後按重新壓縮，或把大圖上傳到圖床、改用「網址」。動圖（GIF）一定要用網址。</div>
+      圖片太大，CSS 被 Streamlabs 截斷了。看工具列「圖片」字數，超過 5 萬就要處理：到「裝飾格 → 圖片壓縮」調小後按重新壓縮，或把大圖上傳到圖床、改用「網址」。動圖（GIF）一定要用網址。</div>
     <div class="faq"><b>訊息跑到畫面外 / 從上面開始長？</b>
       CSS 分頁裡還留著舊內容。請全選刪掉後再貼上。</div>
     <div class="faq"><b>一左一右的順序偶爾會對調？</b>
@@ -1971,7 +1985,7 @@
       <span x-show="stats.extCount">網址圖片 <b x-text="stats.extCount"></b> 張（不佔字數）</span>
     </div>
     <p class="warn" x-show="stats.dataChars > B64_LIMIT">
-      ⚠ 圖片 Base64 超過 5 萬字，貼進 Streamlabs 很可能被截斷。建議把下面最大的幾張圖改用「網址」，或到「基礎 → 圖片壓縮」調低尺寸 / 品質後按「重新壓縮」。</p>
+      ⚠ 圖片 Base64 超過 5 萬字，貼進 Streamlabs 很可能被截斷。建議把下面最大的幾張圖改用「網址」，或到「裝飾格 → 圖片壓縮」調低尺寸 / 品質後按「重新壓縮」。</p>
     <details x-show="stats.items.length" style="margin:6px 0">
       <summary style="font-size:13px">各圖片佔用字數（由大到小）</summary>
       <template x-for="it in stats.items" :key="it.name">
@@ -2124,7 +2138,7 @@ const WIZ_STEPS = ['訊息方向', '訊息位置', '顯示內容', '額外樣式
 // 快速設定每一步的示意圖：把圖片網址填進對應的位置（第 1～6 步），就會顯示在那一步的上方；空字串 = 不顯示
 const WIZ_PICS = ['', '', '', '', '', ''];
 const THEME_BASE = {   // 每次套用主題前先回到這個基準，避免上一個主題的設定殘留（位置、圖片、字體、特殊框規則不動）
-  sides: { mode: 'alternate', altFirst: 'left', inset: 0 },
+  sides: { mode: 'left', altFirst: 'left', inset: 0 },
   alt: { enabled: false, useText: false, np: { enabled: false },   // A/B 交替只在需要的主題裡開
          ov: { width: null, maxWidth: null, height: null, borderWidth: null, padding: null, radii: null, shape: null, shapeSize: null } },
   layout: { flow: 'vertical', dir: 'normal', boxAlign: 'start', textAlign: 'left', width: 0, height: 0, maxWidth: 420, gap: 18, maxChars: 0,
@@ -2229,18 +2243,155 @@ function randomPatch(jsOn) {
  * tags 會顯示在卡片上，讓人一眼看出排法（靠左 / 一左一右 / 無頭像 / 橫式…） */
 const THEMES = [
   /* ---------- 簡單好上手 ---------- */
-  { id: 'mono', name: '簡約黑白', tags: ['全靠左', '無頭像', '名字在框上'], patch: {
-    sides: { mode: 'left' }, avatar: { enabled: false }, anim: { type: 'fade', dir: 'none', duration: 0.35 },
+  { id: 'mono', name: '簡約白', tags: ['靠左', '名字在框上', '淡入'], patch: {
+    anim: { type: 'fade', dir: 'none', duration: 0.35 },
     bubble: { bg: '#ffffff', bgAlpha: 100, borderColor: '#111111', borderWidth: 2, shape: 'rect', radii: { tl: 6, tr: 6, br: 6, bl: 6 } },
     nameplate: { bg: '#111111', bgAlpha: 100, borderColor: '#ffffff', borderWidth: 2, shape: 'rect', radius: 4, overlap: 6 },
     font: { name: { color: '#ffffff' }, body: { color: '#111111' } }, layout: { maxWidth: 380, padding: { t: 12, r: 16, b: 10, l: 16 } } } },
-  { id: 'glass', name: '透明玻璃', tags: ['一左一右', '頭像', '半透明'], patch: {
-    sides: { mode: 'alternate', inset: 20 }, avatar: { enabled: true, size: 42, radius: 50 }, anim: { type: 'rise', dir: 'up', dist: 30, duration: 0.6 },
+  { id: 'midnight', name: '深夜黑', tags: ['靠左', '半透明', '名字在框內'], patch: {
+    anim: { type: 'slide', dir: 'left', dist: 30, duration: 0.4 },
+    nameplate: { inline: true, inlinePos: 'top', bg: '#000000', bgAlpha: 0, borderWidth: 0, shape: 'rect' },
+    bubble: { bg: '#0d0e12', bgAlpha: 72, borderColor: '#ffffff', borderAlpha: 12, borderWidth: 1, shape: 'rect', radii: { tl: 4, tr: 14, br: 14, bl: 14 } },
+    font: { name: { color: '#8ab4ff' }, body: { color: '#f1f1f4' } }, layout: { maxWidth: 400, gap: 10, padding: { t: 10, r: 14, b: 10, l: 14 } } } },
+  { id: 'glass', name: '透明玻璃', tags: ['靠左', '頭像', '半透明'], patch: {
+    avatar: { enabled: true, size: 40, radius: 50 }, anim: { type: 'rise', dir: 'up', dist: 30, duration: 0.6 },
     nameplate: { inline: true, inlinePos: 'top', bg: '#ffffff', bgAlpha: 0, borderColor: '#ffffff', borderWidth: 0, shape: 'rect' },
     bubble: { bg: '#ffffff', bgAlpha: 16, borderColor: '#ffffff', borderAlpha: 55, borderWidth: 1, shape: 'rect', radii: { tl: 16, tr: 16, br: 16, bl: 16 } },
     font: { name: { color: '#ffffff', fx: { shadow: 4, shadowColor: '#000000', shadowAlpha: 50 } },
             body: { color: '#ffffff', fx: { shadow: 4, shadowColor: '#000000', shadowAlpha: 55 } } },
     layout: { maxWidth: 380, padding: { t: 12, r: 16, b: 12, l: 16 } } } },
+  { id: 'game', name: '遊戲字幕', tags: ['靠左', '名字並排', '超過 40 字省略'], patch: {
+    anim: { type: 'slide', dir: 'up', duration: 0.3 }, js: { enabled: true },
+    nameplate: { inline: true, inlinePos: 'before', bg: '#000000', bgAlpha: 0, borderColor: '#ffffff', borderWidth: 0, shape: 'rect' },
+    bubble: { bg: '#000000', bgAlpha: 35, borderColor: '#ffffff', borderWidth: 0, shape: 'rect', radii: { tl: 6, tr: 6, br: 6, bl: 6 } },
+    font: { name: { color: '#ffd84a', fx: { stroke: 3, strokeColor: '#000000' } }, body: { color: '#ffffff', fx: { stroke: 3, strokeColor: '#000000', shadow: 2, sy: 2, shadowAlpha: 80 } } },
+    layout: { maxChars: 40, maxWidth: 520, gap: 6, padding: { t: 4, r: 10, b: 4, l: 8 } } } },
+  { id: 'terminal', name: '終端機', tags: ['靠左', '名字並排', '淡入'], patch: {
+    anim: { type: 'fade', dir: 'none', duration: 0.3 },
+    nameplate: { inline: true, inlinePos: 'before', bg: '#0b0f0b', bgAlpha: 0, borderWidth: 0, shape: 'rect' },
+    bubble: { bg: '#0b0f0b', bgAlpha: 85, borderColor: '#33ff66', borderAlpha: 60, borderWidth: 1, shape: 'rect', radii: { tl: 0, tr: 0, br: 0, bl: 0 } },
+    font: { name: { color: '#33ff66' }, body: { color: '#b8ffc8' } }, layout: { maxWidth: 520, gap: 6, padding: { t: 8, r: 12, b: 8, l: 12 } } } },
+
+  /* ---------- 可愛 ---------- */
+  { id: 'candy', name: '糖果粉嫩', tags: ['靠左', '頭像', '名字在下'], patch: {
+    avatar: { enabled: true, size: 44, radius: 50 }, anim: { type: 'jelly', dir: 'none', duration: 0.7 },
+    bubble: { bg: '#fff0f6', bgAlpha: 100, borderColor: '#ff8fb8', borderWidth: 3, shape: 'scallop', shapeSize: 12 },
+    nameplate: { bg: '#ff8fb8', bgAlpha: 100, borderColor: '#ffffff', borderWidth: 2, shape: 'rect', radius: 12, position: 'bottom', badgePos: 'right' },
+    font: { name: { color: '#ffffff' }, body: { color: '#7a3a55' } }, layout: { maxWidth: 360, gap: 22, padding: { t: 16, r: 20, b: 18, l: 20 } } } },
+  { id: 'cloud', name: '雲朵軟萌', tags: ['靠左', '徽章在上', '呼吸'], patch: {
+    anim: { type: 'pop', dir: 'none', duration: 0.5, loop: 'breathe', loopDur: 3, amp: 2 },
+    bubble: { bg: '#ffffff', bgAlpha: 96, borderColor: '#a8d8ff', borderWidth: 3, shape: 'scallop', shapeSize: 16 },
+    nameplate: { bg: '#6aa9e8', bgAlpha: 100, borderColor: '#ffffff', borderWidth: 2, shape: 'rect', radius: 999, badgePos: 'top', badgeGap: 3 },
+    font: { name: { color: '#ffffff' }, body: { color: '#3b5b7a' } }, layout: { maxWidth: 380, gap: 30, padding: { t: 18, r: 24, b: 16, l: 24 } } } },
+  { id: 'sakura', name: '櫻花和風', tags: ['靠左', '凹角', '掉落搖擺'], patch: {
+    avatar: { enabled: true, size: 44, radius: 50 }, anim: { type: 'drop', dir: 'none', duration: 0.7, loop: 'sway', loopDur: 4, amp: 2 },
+    bubble: { bg: '#fff5f7', bgAlpha: 97, borderColor: '#e88aa6', borderWidth: 2, shape: 'notch', shapeSize: 12 },
+    nameplate: { bg: '#b5476a', bgAlpha: 100, borderColor: '#fff5f7', borderWidth: 2, shape: 'notch', shapeSize: 6 },
+    font: { name: { color: '#ffffff' }, body: { color: '#6b2a3f' } }, layout: { maxWidth: 380, padding: { t: 16, r: 22, b: 14, l: 22 } } } },
+  { id: 'bubbletea', name: '奶茶圓角', tags: ['靠左', '小頭像', '浮上來'], patch: {
+    avatar: { enabled: true, size: 34, radius: 50 }, anim: { type: 'rise', dir: 'none', duration: 0.6 },
+    bubble: { bg: '#f6eadf', bgAlpha: 100, borderColor: '#8b5e3c', borderWidth: 2, shape: 'rect', radii: { tl: 6, tr: 22, br: 22, bl: 22 } },
+    nameplate: { inline: true, inlinePos: 'top', bg: '#8b5e3c', bgAlpha: 0, borderColor: '#ffffff', borderWidth: 0, shape: 'rect' },
+    font: { name: { color: '#8b5e3c' }, body: { color: '#4a2f1b' } }, layout: { maxWidth: 340, padding: { t: 12, r: 18, b: 12, l: 18 } } } },
+  { id: 'mint', name: '便利貼', tags: ['靠左', '歪貼紙', '掉落壓扁'], patch: {
+    anim: { type: 'drop', dir: 'none', duration: 0.7 },
+    bubble: { bg: '#fff7a8', bgAlpha: 100, borderColor: '#e8c547', borderWidth: 0, shape: 'rect', radii: { tl: 2, tr: 2, br: 14, bl: 2 },
+              paper: { enabled: true, layers: [ { x: 3, y: 5, bg: '#c7f2dc', alpha: 100, border: '#5ccf9a', bw: 0, rot: 2.5, radius: 2 }, { x: -3, y: 7, bg: '#ffd0e0', alpha: 100, border: '#ffffff', bw: 0, rot: -2, radius: 2 } ] } },
+    nameplate: { inline: true, inlinePos: 'top', bg: '#e8c547', bgAlpha: 0, borderColor: '#ffffff', borderWidth: 0, shape: 'rect' },
+    font: { name: { color: '#a07c00' }, body: { color: '#4a3f00' } }, layout: { width: 300, gap: 24, padding: { t: 14, r: 18, b: 16, l: 18 } } } },
+  { id: 'idol', name: '偶像應援', tags: ['靠左', '漸層', '心跳'], patch: {
+    avatar: { enabled: true, size: 46, radius: 50 }, anim: { type: 'pop', dir: 'none', duration: 0.5, loop: 'heart', loopDur: 2.6, amp: 2 },
+    bubble: { bg: '#ffe3f1', bgAlpha: 100, borderColor: '#ff6fb5', borderWidth: 2, shape: 'rect', radii: { tl: 22, tr: 22, br: 22, bl: 22 },
+              grad: { enabled: true, color2: '#e5d4ff', angle: 135 } },
+    nameplate: { bg: '#ff6fb5', bgAlpha: 100, borderColor: '#ffffff', borderWidth: 2, shape: 'rect', radius: 999, badgePos: 'outR', badgeGap: 4 },
+    font: { name: { color: '#ffffff' }, body: { color: '#5a2147' } }, layout: { maxWidth: 380, padding: { t: 14, r: 20, b: 14, l: 20 } } } },
+  { id: 'stamp', name: '郵票復古', tags: ['靠左', '歪疊紙', '蓋章'], patch: {
+    avatar: { enabled: true, size: 42, radius: 10 }, anim: { type: 'stamp', dir: 'none', duration: 0.55 },
+    bubble: { bg: '#fffaf0', bgAlpha: 100, borderColor: '#c9a27a', borderWidth: 2, shape: 'stamp', shapeSize: 14,
+              paper: { enabled: true, layers: [ { x: 5, y: 5, bg: '#f1e2c8', alpha: 100, border: '#c9a27a', bw: 2, rot: 2.5 }, { x: -4, y: 9, bg: '#e3cfae', alpha: 100, border: '#c9a27a', bw: 2, rot: -3 } ] } },
+    nameplate: { bg: '#c9a27a', bgAlpha: 100, borderColor: '#fffaf0', borderWidth: 2, shape: 'chamfer', shapeSize: 8 },
+    font: { name: { color: '#ffffff' }, body: { color: '#4a3a2a' } }, layout: { gap: 22, padding: { t: 18, r: 22, b: 16, l: 22 } } } },
+  { id: 'forest', name: '森林手繪', tags: ['靠左', '波浪', '輕搖'], patch: {
+    avatar: { enabled: true, size: 46, radius: 30 }, anim: { type: 'rise', dir: 'none', duration: 0.6, loop: 'sway', loopDur: 5, amp: 1.5 },
+    bubble: { bg: '#f3f7e9', bgAlpha: 98, borderColor: '#6b8e4e', borderWidth: 3, shape: 'wave', shapeSize: 14,
+              paper: { enabled: true, layers: [ { x: 4, y: 5, bg: '#c9d9b0', alpha: 100, border: '#6b8e4e', bw: 0, rot: 1.5 } ] } },
+    nameplate: { bg: '#8b5e3c', bgAlpha: 100, borderColor: '#f3f7e9', borderWidth: 2, shape: 'wave', shapeSize: 8 },
+    font: { name: { color: '#ffffff' }, body: { color: '#3d4f2b' } }, layout: { maxWidth: 380, padding: { t: 16, r: 20, b: 16, l: 20 } } } },
+  { id: 'ocean', name: '海洋波浪', tags: ['靠左', '無頭像', '上下漂浮'], patch: {
+    anim: { type: 'slide', dir: 'left', loop: 'float', loopDur: 3, amp: 3 },
+    bubble: { bg: '#e6f6ff', bgAlpha: 100, borderColor: '#3a9ad9', borderWidth: 2, shape: 'wave', shapeSize: 18 },
+    nameplate: { bg: '#3a9ad9', bgAlpha: 100, borderColor: '#e6f6ff', borderWidth: 2, shape: 'rect', radius: 10 },
+    font: { name: { color: '#ffffff' }, body: { color: '#1d4e6e' } }, layout: { width: 320, padding: { t: 16, r: 20, b: 14, l: 20 } } } },
+
+  /* ---------- 酷炫 ---------- */
+  { id: 'neon', name: '夜間霓虹', tags: ['靠左', '名字並排', '模糊浮現'], patch: {
+    anim: { type: 'blurIn', dir: 'none', duration: 0.6 },
+    nameplate: { inline: true, inlinePos: 'before', bg: '#b98cff', bgAlpha: 100, borderColor: '#ffffff', borderWidth: 0, shape: 'rect', radius: 8 },
+    bubble: { bg: '#120d24', bgAlpha: 88, borderColor: '#b98cff', borderAlpha: 80, borderWidth: 2, shape: 'rect', radii: { tl: 18, tr: 18, br: 18, bl: 18 },
+              grad: { enabled: true, color2: '#2a1250', angle: 135 } },
+    font: { name: { color: '#ffffff', fx: { shadow: 8, shadowColor: '#d9c2ff', shadowAlpha: 90 } },
+            body: { color: '#ffffff', fx: { shadow: 6, shadowColor: '#b98cff', shadowAlpha: 70 } } },
+    layout: { maxWidth: 460, padding: { t: 10, r: 16, b: 10, l: 12 } } } },
+  { id: 'cyber', name: '賽博科技', tags: ['靠左', '切角', '發光字'], patch: {
+    avatar: { enabled: true, size: 40, radius: 4 }, anim: { type: 'whip', dir: 'left', duration: 0.45 },
+    bubble: { bg: '#06121c', bgAlpha: 90, borderColor: '#00e5ff', borderWidth: 2, shape: 'chamfer', shapeSize: 14,
+              grad: { enabled: true, color2: '#1a0b2e', angle: 120 } },
+    nameplate: { bg: '#ff2bd6', bgAlpha: 100, borderColor: '#00e5ff', borderWidth: 0, shape: 'chamfer', shapeSize: 6, badgePos: 'outR', badgeGap: 6 },
+    font: { name: { color: '#ffffff' }, body: { color: '#d8fbff', fx: { shadow: 8, shadowColor: '#00e5ff', shadowAlpha: 70 } } } } },
+  { id: 'galaxy', name: '星空夢幻', tags: ['靠左', '漸層', '旋轉進場'], patch: {
+    avatar: { enabled: true, size: 44, radius: 50 }, anim: { type: 'spin', dir: 'none', duration: 0.6, loop: 'float', loopDur: 3.2, amp: 2 },
+    bubble: { bg: '#1b1f4b', bgAlpha: 94, borderColor: '#c9b6ff', borderAlpha: 50, borderWidth: 2, shape: 'rect', radii: { tl: 22, tr: 22, br: 22, bl: 22 },
+              grad: { enabled: true, color2: '#4b2a6b', angle: 135 } },
+    nameplate: { bg: '#ffd6f5', bgAlpha: 100, borderColor: '#1b1f4b', borderWidth: 0, shape: 'rect', radius: 999 },
+    font: { name: { color: '#4b2a6b' }, body: { color: '#f3eeff', fx: { shadow: 6, shadowColor: '#c9b6ff', shadowAlpha: 55 } } },
+    layout: { maxWidth: 400, padding: { t: 14, r: 20, b: 14, l: 20 } } } },
+  { id: 'gold', name: '金色奢華', tags: ['靠左', '漸層', '放大出現'], patch: {
+    avatar: { enabled: true, size: 46, radius: 50 }, anim: { type: 'zoom', dir: 'none', duration: 0.5 },
+    bubble: { bg: '#14110b', bgAlpha: 92, borderColor: '#d4af37', borderWidth: 2, shape: 'rect', radii: { tl: 4, tr: 4, br: 4, bl: 4 },
+              grad: { enabled: true, color2: '#3a2c10', angle: 160 } },
+    nameplate: { bg: '#d4af37', bgAlpha: 100, borderColor: '#14110b', borderWidth: 0, shape: 'rect', radius: 2, badgePos: 'right' },
+    font: { name: { color: '#14110b' }, body: { color: '#f5e3a3' } }, layout: { maxWidth: 400 } } },
+  { id: 'pixel', name: '像素遊戲', tags: ['靠左', '方頭像', '抖動'], patch: {
+    avatar: { enabled: true, size: 42, radius: 0 }, anim: { type: 'shake', dir: 'none', duration: 0.5 },
+    bubble: { bg: '#2b2d42', bgAlpha: 95, borderColor: '#8ecae6', borderWidth: 3, shape: 'chamfer', shapeSize: 8,
+              paper: { enabled: true, layers: [ { x: 4, y: 4, bg: '#8ecae6', alpha: 60, border: '#8ecae6', bw: 0 } ] } },
+    nameplate: { bg: '#ffb703', bgAlpha: 100, borderColor: '#2b2d42', borderWidth: 2, shape: 'chamfer', shapeSize: 5 },
+    font: { name: { color: '#2b2d42' }, body: { color: '#edf2f4' } } } },
+  { id: 'comic', name: '漫畫對白', tags: ['靠左', '大頭像', '硬陰影'], patch: {
+    avatar: { enabled: true, size: 56, radius: 20 }, anim: { type: 'bounce', dir: 'none', duration: 0.45 },
+    bubble: { bg: '#ffffff', bgAlpha: 100, borderColor: '#000000', borderWidth: 3, shape: 'rect', radii: { tl: 4, tr: 20, br: 20, bl: 20 },
+              paper: { enabled: true, layers: [ { x: 5, y: 5, bg: '#000000', alpha: 100, border: '#000000', bw: 0 } ] } },
+    nameplate: { bg: '#ffd400', bgAlpha: 100, borderColor: '#000000', borderWidth: 3, shape: 'rect', radius: 6 },
+    font: { name: { color: '#000000' }, body: { color: '#111111' } } } },
+  { id: 'chalk', name: '黑板粉筆', tags: ['靠左', '木框', '垂直翻入'], patch: {
+    avatar: { enabled: true, size: 38, radius: 8 }, anim: { type: 'flipY', dir: 'none', duration: 0.45 },
+    bubble: { bg: '#23382b', bgAlpha: 100, borderColor: '#8b5a2b', borderWidth: 5, shape: 'rect', radii: { tl: 4, tr: 4, br: 4, bl: 4 } },
+    nameplate: { inline: true, inlinePos: 'before', bg: '#23382b', bgAlpha: 0, borderColor: '#ffffff', borderWidth: 0, shape: 'rect' },
+    font: { name: { color: '#f6d365' }, body: { color: '#f4f1de', fx: { shadow: 2, shadowColor: '#ffffff', shadowAlpha: 35 } } },
+    layout: { maxWidth: 440, padding: { t: 12, r: 18, b: 12, l: 16 } } } },
+
+  /* ---------- 版面示範 ---------- */
+  { id: 'duo', name: '雙色交替', tags: ['靠左', 'A/B 雙色', '彈入'], patch: {
+    anim: { type: 'bounce', dir: 'left', dist: 30, duration: 0.6 },
+    bubble: { bg: '#fff4e6', bgAlpha: 100, borderColor: '#ff9f43', borderWidth: 2, shape: 'rect', radii: { tl: 18, tr: 18, br: 18, bl: 18 } },
+    nameplate: { bg: '#ff9f43', bgAlpha: 100, borderColor: '#ffffff', borderWidth: 2, shape: 'rect', radius: 999 },
+    alt: { enabled: true, bg: '#e7f5ff', bgAlpha: 100, border: '#4dabf7',
+           np: { enabled: true, init: true, bg: '#4dabf7', bgAlpha: 100, borderColor: '#ffffff', borderAlpha: 100, borderWidth: 2, radius: 999, shape: 'rect', shapeSize: 10,
+                 align: 'start', width: 0, inAlign: 'center', padding: { t: 2, r: 10, b: 2, l: 10 }, useName: false, nameColor: '#ffffff' } },
+    font: { name: { color: '#ffffff' }, body: { color: '#333333' } }, layout: { maxWidth: 360, gap: 22, padding: { t: 14, r: 18, b: 12, l: 18 } } } },
+  { id: 'card', name: '固定卡片', tags: ['靠左', '固定寬高', '名稱框固定寬'], patch: {
+    layout: { width: 300, height: 84, maxChars: 50, gap: 22, padding: { t: 16, r: 18, b: 12, l: 18 } }, js: { enabled: true },
+    avatar: { enabled: true, size: 52, radius: 16 }, anim: { type: 'flip', dir: 'none', duration: 0.5 },
+    bubble: { bg: '#fff8e1', bgAlpha: 100, borderColor: '#f5a623', borderWidth: 2, shape: 'rect', radii: { tl: 12, tr: 12, br: 12, bl: 12 },
+              grad: { enabled: true, color2: '#ffe2a8', angle: 180 } },
+    nameplate: { bg: '#f5a623', bgAlpha: 100, borderColor: '#fff8e1', borderWidth: 2, shape: 'rect', radius: 6, width: 150, inAlign: 'center' },
+    font: { name: { color: '#ffffff' }, body: { color: '#5a4100' } } } },
+  { id: 'topdown', name: '由上往下', tags: ['靠左', '新訊息在上', '從上滑入'], patch: {
+    layout: { dir: 'reverse', maxWidth: 420, gap: 14, padding: { t: 12, r: 16, b: 10, l: 16 } },
+    anim: { type: 'slide', dir: 'down', dist: 40, duration: 0.4 },
+    bubble: { bg: '#1e293b', bgAlpha: 92, borderColor: '#38bdf8', borderAlpha: 70, borderWidth: 1, shape: 'rect', radii: { tl: 10, tr: 10, br: 10, bl: 10 } },
+    nameplate: { bg: '#38bdf8', bgAlpha: 100, borderColor: '#1e293b', borderWidth: 0, shape: 'rect', radius: 6, badgePos: 'right' },
+    font: { name: { color: '#0f172a' }, body: { color: '#e2e8f0' } } } },
   { id: 'sms', name: '手機簡訊', tags: ['一左一右', 'A/B 雙色', 'LINE 風'], patch: {
     sides: { mode: 'alternate', altFirst: 'left', inset: 24 }, avatar: { enabled: true, size: 34, radius: 50 },
     anim: { type: 'pop', dir: 'side', dist: 24, duration: 0.45 },
@@ -2249,155 +2400,11 @@ const THEMES = [
     alt: { enabled: true, bg: '#2f7cf6', bgAlpha: 100, border: '#2f7cf6', useText: true, textColor: '#ffffff',
            np: { enabled: true, init: true, bg: '#2f7cf6', bgAlpha: 0, borderWidth: 0, shape: 'rect', useName: true, nameColor: '#dbe8ff' } },
     font: { name: { color: '#6e6e73' }, body: { color: '#1c1c1e' } }, layout: { maxWidth: 340, gap: 10, padding: { t: 9, r: 15, b: 10, l: 15 } } } },
-  { id: 'game', name: '遊戲字幕', tags: ['全靠左', '名字並排', '超過 40 字省略'], patch: {
-    sides: { mode: 'left' }, avatar: { enabled: false }, anim: { type: 'slide', dir: 'up', duration: 0.3 }, js: { enabled: true },
-    nameplate: { inline: true, inlinePos: 'before', bg: '#000000', bgAlpha: 0, borderColor: '#ffffff', borderWidth: 0, shape: 'rect' },
-    bubble: { bg: '#000000', bgAlpha: 35, borderColor: '#ffffff', borderWidth: 0, shape: 'rect', radii: { tl: 6, tr: 6, br: 6, bl: 6 } },
-    font: { name: { color: '#ffd84a', fx: { stroke: 3, strokeColor: '#000000' } }, body: { color: '#ffffff', fx: { stroke: 3, strokeColor: '#000000', shadow: 2, sy: 2, shadowAlpha: 80 } } },
-    layout: { maxChars: 40, maxWidth: 520, gap: 6, padding: { t: 4, r: 10, b: 4, l: 8 } } } },
-  { id: 'terminal', name: '終端機', tags: ['全靠左', '無頭像', '名字並排'], patch: {
-    sides: { mode: 'left' }, avatar: { enabled: false }, anim: { type: 'fade', dir: 'none', duration: 0.3 },
-    nameplate: { inline: true, inlinePos: 'before', bg: '#0b0f0b', bgAlpha: 0, borderWidth: 0, shape: 'rect' },
-    bubble: { bg: '#0b0f0b', bgAlpha: 85, borderColor: '#33ff66', borderAlpha: 60, borderWidth: 1, shape: 'rect', radii: { tl: 0, tr: 0, br: 0, bl: 0 } },
-    font: { name: { color: '#33ff66' }, body: { color: '#b8ffc8' } },
-    layout: { maxWidth: 520, gap: 6, padding: { t: 8, r: 12, b: 8, l: 12 } } } },
-
-  /* ---------- 可愛 ---------- */
-  { id: 'candy', name: '糖果粉嫩', tags: ['全靠左', '頭像', '名字在下'], patch: {
-    sides: { mode: 'left' }, avatar: { enabled: true, size: 44, radius: 50 }, anim: { type: 'jelly', dir: 'none', duration: 0.7 },
-    bubble: { bg: '#fff0f6', bgAlpha: 100, borderColor: '#ff8fb8', borderWidth: 3, shape: 'scallop', shapeSize: 12 },
-    nameplate: { bg: '#ff8fb8', bgAlpha: 100, borderColor: '#ffffff', borderWidth: 2, shape: 'rect', radius: 12, position: 'bottom', badgePos: 'right' },
-    font: { name: { color: '#ffffff' }, body: { color: '#7a3a55' } }, layout: { maxWidth: 360, gap: 22, padding: { t: 16, r: 20, b: 18, l: 20 } } } },
-  { id: 'cloud', name: '雲朵軟萌', tags: ['全置中', '徽章在上', '呼吸'], patch: {
-    sides: { mode: 'left' }, layout: { boxAlign: 'center', textAlign: 'center', maxWidth: 380, gap: 30, padding: { t: 18, r: 24, b: 16, l: 24 } },
-    avatar: { enabled: false }, anim: { type: 'pop', dir: 'none', duration: 0.5, loop: 'breathe', loopDur: 3, amp: 2 },
-    bubble: { bg: '#ffffff', bgAlpha: 96, borderColor: '#a8d8ff', borderWidth: 3, shape: 'scallop', shapeSize: 16 },
-    nameplate: { bg: '#6aa9e8', bgAlpha: 100, borderColor: '#ffffff', borderWidth: 2, shape: 'rect', radius: 999, align: 'center', badgePos: 'top', badgeGap: 3 },
-    font: { name: { color: '#ffffff' }, body: { color: '#3b5b7a' } } } },
-  { id: 'sakura', name: '櫻花和風', tags: ['一左一右', '凹角', '掉落搖擺'], patch: {
-    sides: { mode: 'alternate', inset: 20 }, avatar: { enabled: true, size: 46, radius: 50 },
-    anim: { type: 'drop', dir: 'none', duration: 0.7, loop: 'sway', loopDur: 4, amp: 2 },
-    bubble: { bg: '#fff5f7', bgAlpha: 97, borderColor: '#e88aa6', borderWidth: 2, shape: 'notch', shapeSize: 12 },
-    nameplate: { bg: '#b5476a', bgAlpha: 100, borderColor: '#fff5f7', borderWidth: 2, shape: 'notch', shapeSize: 6 },
-    font: { name: { color: '#ffffff' }, body: { color: '#6b2a3f' } }, layout: { maxWidth: 380, padding: { t: 16, r: 22, b: 14, l: 22 } } } },
-  { id: 'bubbletea', name: '珍奶圓角', tags: ['全靠右', '小頭像', '浮上來'], patch: {
-    sides: { mode: 'right' }, avatar: { enabled: true, size: 36, radius: 50 }, anim: { type: 'rise', dir: 'none', duration: 0.6 },
-    bubble: { bg: '#f6eadf', bgAlpha: 100, borderColor: '#8b5e3c', borderWidth: 2, shape: 'rect', radii: { tl: 22, tr: 22, br: 6, bl: 22 } },
-    nameplate: { inline: true, inlinePos: 'top', bg: '#8b5e3c', bgAlpha: 0, borderColor: '#ffffff', borderWidth: 0, shape: 'rect' },
-    font: { name: { color: '#8b5e3c' }, body: { color: '#4a2f1b' } }, layout: { maxWidth: 340, padding: { t: 12, r: 18, b: 12, l: 18 } } } },
-  { id: 'mint', name: '便利貼', tags: ['全靠右', '歪貼紙', '掉落壓扁'], patch: {
-    sides: { mode: 'right' }, avatar: { enabled: false }, anim: { type: 'drop', dir: 'none', duration: 0.7 },
-    bubble: { bg: '#fff7a8', bgAlpha: 100, borderColor: '#e8c547', borderWidth: 0, shape: 'rect', radii: { tl: 2, tr: 2, br: 14, bl: 2 },
-              paper: { enabled: true, layers: [ { x: 3, y: 5, bg: '#c7f2dc', alpha: 100, border: '#5ccf9a', bw: 0, rot: 2.5, radius: 2 }, { x: -3, y: 7, bg: '#ffd0e0', alpha: 100, border: '#ffffff', bw: 0, rot: -2, radius: 2 } ] } },
-    nameplate: { inline: true, inlinePos: 'top', bg: '#e8c547', bgAlpha: 0, borderColor: '#ffffff', borderWidth: 0, shape: 'rect' },
-    font: { name: { color: '#a07c00' }, body: { color: '#4a3f00' } }, layout: { width: 300, gap: 24, padding: { t: 14, r: 18, b: 16, l: 18 } } } },
-  { id: 'idol', name: '偶像應援', tags: ['一左一右', '漸層', '心跳'], patch: {
-    sides: { mode: 'alternate', inset: 16 }, avatar: { enabled: true, size: 48, radius: 50 },
-    anim: { type: 'pop', dir: 'none', duration: 0.5, loop: 'heart', loopDur: 2.6, amp: 2 },
-    bubble: { bg: '#ffe3f1', bgAlpha: 100, borderColor: '#ff6fb5', borderWidth: 2, shape: 'rect', radii: { tl: 22, tr: 22, br: 22, bl: 22 },
-              grad: { enabled: true, color2: '#e5d4ff', angle: 135 } },
-    nameplate: { bg: '#ff6fb5', bgAlpha: 100, borderColor: '#ffffff', borderWidth: 2, shape: 'rect', radius: 999, badgePos: 'outR', badgeGap: 4 },
-    font: { name: { color: '#ffffff' }, body: { color: '#5a2147' } }, layout: { maxWidth: 380, padding: { t: 14, r: 20, b: 14, l: 20 } } } },
-  { id: 'stamp', name: '郵票復古', tags: ['一左一右', '歪疊紙', '蓋章'], patch: {
-    sides: { mode: 'alternate', inset: 10 }, avatar: { enabled: true, size: 44, radius: 10 }, anim: { type: 'stamp', dir: 'none', duration: 0.55 },
-    bubble: { bg: '#fffaf0', bgAlpha: 100, borderColor: '#c9a27a', borderWidth: 2, shape: 'stamp', shapeSize: 14,
-              paper: { enabled: true, layers: [ { x: 5, y: 5, bg: '#f1e2c8', alpha: 100, border: '#c9a27a', bw: 2, rot: 2.5 }, { x: -4, y: 9, bg: '#e3cfae', alpha: 100, border: '#c9a27a', bw: 2, rot: -3 } ] } },
-    nameplate: { bg: '#c9a27a', bgAlpha: 100, borderColor: '#fffaf0', borderWidth: 2, shape: 'chamfer', shapeSize: 8 },
-    font: { name: { color: '#ffffff' }, body: { color: '#4a3a2a' } }, layout: { gap: 22, padding: { t: 18, r: 22, b: 16, l: 22 } } } },
-  { id: 'forest', name: '森林手繪', tags: ['一左一右', '波浪', '輕搖'], patch: {
-    sides: { mode: 'alternate', inset: 16 }, avatar: { enabled: true, size: 48, radius: 30 },
-    anim: { type: 'rise', dir: 'none', duration: 0.6, loop: 'sway', loopDur: 5, amp: 1.5 },
-    bubble: { bg: '#f3f7e9', bgAlpha: 98, borderColor: '#6b8e4e', borderWidth: 3, shape: 'wave', shapeSize: 14,
-              paper: { enabled: true, layers: [ { x: 4, y: 5, bg: '#c9d9b0', alpha: 100, border: '#6b8e4e', bw: 0, rot: 1.5 } ] } },
-    nameplate: { bg: '#8b5e3c', bgAlpha: 100, borderColor: '#f3f7e9', borderWidth: 2, shape: 'wave', shapeSize: 8 },
-    font: { name: { color: '#ffffff' }, body: { color: '#3d4f2b' } }, layout: { maxWidth: 380, padding: { t: 16, r: 20, b: 16, l: 20 } } } },
-
-  /* ---------- 酷炫 ---------- */
-  { id: 'neon', name: '夜間霓虹', tags: ['全靠左', '名字並排', '模糊浮現'], patch: {
-    sides: { mode: 'left' }, avatar: { enabled: false }, anim: { type: 'blurIn', dir: 'none', duration: 0.6 },
-    nameplate: { inline: true, inlinePos: 'before', bg: '#b98cff', bgAlpha: 100, borderColor: '#ffffff', borderWidth: 0, shape: 'rect', radius: 8 },
-    bubble: { bg: '#120d24', bgAlpha: 88, borderColor: '#b98cff', borderAlpha: 80, borderWidth: 2, shape: 'rect', radii: { tl: 18, tr: 18, br: 18, bl: 18 },
-              grad: { enabled: true, color2: '#2a1250', angle: 135 } },
-    font: { name: { color: '#ffffff', fx: { shadow: 8, shadowColor: '#d9c2ff', shadowAlpha: 90 } },
-            body: { color: '#ffffff', fx: { shadow: 6, shadowColor: '#b98cff', shadowAlpha: 70 } } },
-    layout: { maxWidth: 460, padding: { t: 10, r: 16, b: 10, l: 12 } } } },
-  { id: 'cyber', name: '賽博科技', tags: ['全靠左', '切角', '發光字'], patch: {
-    sides: { mode: 'left' }, avatar: { enabled: true, size: 42, radius: 4 }, anim: { type: 'whip', dir: 'left', duration: 0.45 },
-    bubble: { bg: '#06121c', bgAlpha: 90, borderColor: '#00e5ff', borderWidth: 2, shape: 'chamfer', shapeSize: 14,
-              grad: { enabled: true, color2: '#1a0b2e', angle: 120 } },
-    nameplate: { bg: '#ff2bd6', bgAlpha: 100, borderColor: '#00e5ff', borderWidth: 0, shape: 'chamfer', shapeSize: 6, badgePos: 'outR', badgeGap: 6 },
-    font: { name: { color: '#ffffff' }, body: { color: '#d8fbff', fx: { shadow: 8, shadowColor: '#00e5ff', shadowAlpha: 70 } } } } },
-  { id: 'galaxy', name: '星空夢幻', tags: ['一左一右', '漸層', '旋轉進場'], patch: {
-    sides: { mode: 'alternate', inset: 16 }, avatar: { enabled: true, size: 46, radius: 50 },
-    anim: { type: 'spin', dir: 'none', duration: 0.6, loop: 'float', loopDur: 3.2, amp: 2 },
-    bubble: { bg: '#1b1f4b', bgAlpha: 94, borderColor: '#c9b6ff', borderAlpha: 50, borderWidth: 2, shape: 'rect', radii: { tl: 22, tr: 22, br: 22, bl: 22 },
-              grad: { enabled: true, color2: '#4b2a6b', angle: 135 } },
-    nameplate: { bg: '#ffd6f5', bgAlpha: 100, borderColor: '#1b1f4b', borderWidth: 0, shape: 'rect', radius: 999 },
-    font: { name: { color: '#4b2a6b' }, body: { color: '#f3eeff', fx: { shadow: 6, shadowColor: '#c9b6ff', shadowAlpha: 55 } } },
-    layout: { maxWidth: 400, padding: { t: 14, r: 20, b: 14, l: 20 } } } },
-  { id: 'gold', name: '金色奢華', tags: ['全靠右', '漸層', '放大出現'], patch: {
-    sides: { mode: 'right' }, avatar: { enabled: true, size: 50, radius: 50 }, anim: { type: 'zoom', dir: 'none', duration: 0.5 },
-    bubble: { bg: '#14110b', bgAlpha: 92, borderColor: '#d4af37', borderWidth: 2, shape: 'rect', radii: { tl: 4, tr: 4, br: 4, bl: 4 },
-              grad: { enabled: true, color2: '#3a2c10', angle: 160 } },
-    nameplate: { bg: '#d4af37', bgAlpha: 100, borderColor: '#14110b', borderWidth: 0, shape: 'rect', radius: 2, align: 'end', badgePos: 'outL', badgeGap: 6 },
-    font: { name: { color: '#14110b' }, body: { color: '#f5e3a3' } }, layout: { maxWidth: 400 } } },
-  { id: 'pixel', name: '像素遊戲', tags: ['全靠左', '方頭像', '抖動'], patch: {
-    sides: { mode: 'left' }, avatar: { enabled: true, size: 44, radius: 0 }, anim: { type: 'shake', dir: 'none', duration: 0.5 },
-    bubble: { bg: '#2b2d42', bgAlpha: 95, borderColor: '#8ecae6', borderWidth: 3, shape: 'chamfer', shapeSize: 8,
-              paper: { enabled: true, layers: [ { x: 4, y: 4, bg: '#8ecae6', alpha: 60, border: '#8ecae6', bw: 0 } ] } },
-    nameplate: { bg: '#ffb703', bgAlpha: 100, borderColor: '#2b2d42', borderWidth: 2, shape: 'chamfer', shapeSize: 5 },
-    font: { name: { color: '#2b2d42' }, body: { color: '#edf2f4' } } } },
-  { id: 'comic', name: '漫畫對白', tags: ['一左一右', '大頭像', '硬陰影'], patch: {
-    sides: { mode: 'alternate', inset: 10 }, avatar: { enabled: true, size: 60, radius: 20 }, anim: { type: 'bounce', dir: 'none', duration: 0.45 },
-    bubble: { bg: '#ffffff', bgAlpha: 100, borderColor: '#000000', borderWidth: 3, shape: 'rect', radii: { tl: 20, tr: 20, br: 20, bl: 4 },
-              paper: { enabled: true, layers: [ { x: 5, y: 5, bg: '#000000', alpha: 100, border: '#000000', bw: 0 } ] } },
-    nameplate: { bg: '#ffd400', bgAlpha: 100, borderColor: '#000000', borderWidth: 3, shape: 'rect', radius: 6 },
-    font: { name: { color: '#000000' }, body: { color: '#111111' } } } },
-  { id: 'chalk', name: '黑板粉筆', tags: ['全靠左', '木框', '垂直翻入'], patch: {
-    sides: { mode: 'left' }, avatar: { enabled: true, size: 40, radius: 8 }, anim: { type: 'flipY', dir: 'none', duration: 0.45 },
-    bubble: { bg: '#23382b', bgAlpha: 100, borderColor: '#8b5a2b', borderWidth: 5, shape: 'rect', radii: { tl: 4, tr: 4, br: 4, bl: 4 } },
-    nameplate: { inline: true, inlinePos: 'before', bg: '#23382b', bgAlpha: 0, borderColor: '#ffffff', borderWidth: 0, shape: 'rect' },
-    font: { name: { color: '#f6d365' }, body: { color: '#f4f1de', fx: { shadow: 2, shadowColor: '#ffffff', shadowAlpha: 35 } } },
-    layout: { maxWidth: 440, padding: { t: 12, r: 18, b: 12, l: 16 } } } },
-  { id: 'ocean', name: '海洋波浪', tags: ['全靠右', '無頭像', '上下漂浮'], patch: {
-    sides: { mode: 'right' }, avatar: { enabled: false }, anim: { type: 'slide', dir: 'side', loop: 'float', loopDur: 3, amp: 3 },
-    bubble: { bg: '#e6f6ff', bgAlpha: 100, borderColor: '#3a9ad9', borderWidth: 2, shape: 'wave', shapeSize: 18 },
-    nameplate: { bg: '#3a9ad9', bgAlpha: 100, borderColor: '#e6f6ff', borderWidth: 2, shape: 'rect', radius: 10, align: 'end' },
-    font: { name: { color: '#ffffff' }, body: { color: '#1d4e6e' } }, layout: { width: 320, padding: { t: 16, r: 20, b: 14, l: 20 } } } },
-
-  /* ---------- 版面示範 ---------- */
-  { id: 'duo', name: '雙色交替', tags: ['一左一右', 'A/B 雙色', '彈入'], patch: {
-    sides: { mode: 'alternate', inset: 24 }, avatar: { enabled: true, size: 44, radius: 50 }, anim: { type: 'bounce', dir: 'side', duration: 0.6 },
-    bubble: { bg: '#fff4e6', bgAlpha: 100, borderColor: '#ff9f43', borderWidth: 2, shape: 'rect', radii: { tl: 18, tr: 18, br: 18, bl: 18 } },
-    nameplate: { bg: '#ff9f43', bgAlpha: 100, borderColor: '#ffffff', borderWidth: 2, shape: 'rect', radius: 999 },
-    alt: { enabled: true, bg: '#e7f5ff', bgAlpha: 100, border: '#4dabf7',
-           np: { enabled: true, init: true, bg: '#4dabf7', bgAlpha: 100, borderColor: '#ffffff', borderAlpha: 100, borderWidth: 2, radius: 999, shape: 'rect', shapeSize: 10,
-                 align: 'start', width: 0, inAlign: 'center', padding: { t: 2, r: 10, b: 2, l: 10 }, useName: false, nameColor: '#ffffff' } },
-    font: { name: { color: '#ffffff' }, body: { color: '#333333' } }, layout: { maxWidth: 360, gap: 22, padding: { t: 14, r: 18, b: 12, l: 18 } } } },
-  { id: 'card', name: '固定卡片', tags: ['一左一右', '固定寬高', '名稱框固定寬'], patch: {
-    sides: { mode: 'alternate', inset: 10 }, layout: { width: 300, height: 84, maxChars: 50, gap: 22, padding: { t: 16, r: 18, b: 12, l: 18 } }, js: { enabled: true },
-    avatar: { enabled: true, size: 56, radius: 16 }, anim: { type: 'flip', dir: 'none', duration: 0.5 },
-    bubble: { bg: '#fff8e1', bgAlpha: 100, borderColor: '#f5a623', borderWidth: 2, shape: 'rect', radii: { tl: 12, tr: 12, br: 12, bl: 12 },
-              grad: { enabled: true, color2: '#ffe2a8', angle: 180 } },
-    nameplate: { bg: '#f5a623', bgAlpha: 100, borderColor: '#fff8e1', borderWidth: 2, shape: 'rect', radius: 6, width: 150, inAlign: 'center', align: 'center' },
-    font: { name: { color: '#ffffff' }, body: { color: '#5a4100' } } } },
-  { id: 'topdown', name: '由上往下', tags: ['新訊息在上', '全靠左', '從上滑入'], patch: {
-    sides: { mode: 'left' }, avatar: { enabled: false }, layout: { dir: 'reverse', maxWidth: 420, gap: 14, padding: { t: 12, r: 16, b: 10, l: 16 } },
-    anim: { type: 'slide', dir: 'down', dist: 40, duration: 0.4 },
-    bubble: { bg: '#1e293b', bgAlpha: 92, borderColor: '#38bdf8', borderAlpha: 70, borderWidth: 1, shape: 'rect', radii: { tl: 10, tr: 10, br: 10, bl: 10 } },
-    nameplate: { bg: '#38bdf8', bgAlpha: 100, borderColor: '#1e293b', borderWidth: 0, shape: 'rect', radius: 6, badgePos: 'right' },
-    font: { name: { color: '#0f172a' }, body: { color: '#e2e8f0' } } } },
   { id: 'ticker', name: '橫向跑馬', tags: ['橫式', '名字並排', '超過 30 字省略'], patch: {
     layout: { flow: 'horizontal', maxChars: 30, maxWidth: 360, gap: 10, padding: { t: 8, r: 16, b: 8, l: 10 } },
-    sides: { mode: 'left' }, avatar: { enabled: false }, anim: { type: 'slide', dir: 'right', dist: 150, duration: 0.4 }, js: { enabled: true },
+    anim: { type: 'slide', dir: 'right', dist: 150, duration: 0.4 }, js: { enabled: true },
     nameplate: { inline: true, inlinePos: 'before', bg: '#ff7a59', bgAlpha: 100, borderColor: '#ffffff', borderWidth: 0, shape: 'rect', radius: 999 },
     bubble: { bg: '#1d1d2b', bgAlpha: 92, borderColor: '#ff7a59', borderWidth: 2, shape: 'rect', radii: { tl: 999, tr: 999, br: 999, bl: 999 } },
-    font: { name: { color: '#ffffff' }, body: { color: '#ffffff' } } } },
-  { id: 'news', name: '新聞跑馬', tags: ['橫式', '新的在左', '名字並排'], patch: {
-    sides: { mode: 'left' }, avatar: { enabled: false }, layout: { flow: 'horizontal', dir: 'reverse', maxWidth: 520, gap: 10, maxChars: 30, padding: { t: 8, r: 14, b: 8, l: 14 } },
-    js: { enabled: true }, anim: { type: 'slide', dir: 'left', duration: 0.4 },
-    nameplate: { inline: true, inlinePos: 'before', bg: '#e03131', bgAlpha: 100, borderWidth: 0, shape: 'rect', radius: 3 },
-    bubble: { bg: '#0d1b3d', bgAlpha: 95, borderColor: '#e03131', borderWidth: 0, shape: 'rect', radii: { tl: 4, tr: 4, br: 4, bl: 4 } },
     font: { name: { color: '#ffffff' }, body: { color: '#ffffff' } } } },
 ];
 
@@ -2443,7 +2450,7 @@ function defaultState() {
                  paper: { enabled: false, layers: [ { x: 6, y: 6, bg: '#f3e9d8', alpha: 100, border: '#ffffff', bw: 2, rot: 0, radius: null, img: null, fit: 'cover', imgAlpha: 100 } ] },
                  grad: { enabled: false, color2: '#3a2a6a', angle: 135 } },   // 漸層底色（圓角方形時）   // shape：rect 圓角方形 / notch 凹角 / chamfer 切角 / wave 波浪 / scallop 圓齒
     nameplate: { inline: false, inlinePos: 'top', inlineAnchor: 'tl', inlineX: 0, inlineY: 0, inlineRotate: 0, inlineScale: 1, position: 'top', align: 'start', x: 12, y: 0, overlap: 10,
-                 bg: '#9b7cff', bgAlpha: 100, borderColor: '#ffffff', borderAlpha: 100, borderWidth: 0, radius: 10, badgeSize: 18, badgePos: 'left', badgeGap: 6, shape: 'rect', shapeSize: 10,
+                 bg: '#9b7cff', bgAlpha: 100, borderColor: '#ffffff', borderAlpha: 100, borderWidth: 0, radius: 10, badgeSize: 18, badgePos: 'left', badgeGap: 6, badgeX: 0, badgeY: 0, shape: 'rect', shapeSize: 10,
                  width: 0, inAlign: 'center',   // width：固定寬（0 = 依內容自動）；inAlign：固定寬時名稱在框內的位置
                  padding: { t: 2, r: 10, b: 2, l: 10 } },
     avatar:    { enabled: false, assetId: null, position: 'outside', size: 48, radius: 50, pad: 0, x: 0, y: 0,
@@ -3069,7 +3076,8 @@ ${S(' .meta::before')} {
   /* 徽章位置：left 名稱左邊 / right 名稱右邊 / outL 名稱框外左側 / outR 名稱框外右側 / top 名稱框上方 */
   const badgeCSS = () => {
     const BP = N.badgePos || 'left', g = +N.badgeGap || 0, R = BP === 'right';
-    let c = `#log > div .badges { display: ${s.display.badges ? 'inline-flex' : 'none'}; align-items: center; vertical-align: middle; }
+    const bx = +N.badgeX || 0, by = +N.badgeY || 0, off = bx || by;   // 徽章 X / Y 微調（不影響版面佔位）
+    let c = `#log > div .badges { display: ${s.display.badges ? 'inline-flex' : 'none'}; align-items: center; vertical-align: middle;${off && (BP === 'left' || R) ? ` position: relative; left: ${bx}px; top: ${by}px;` : ''} }
 #log > div .badges img { height: ${N.badgeSize}px; width: auto; vertical-align: middle; margin: 0 ${R ? 0 : 4}px 0 ${R ? 4 : 0}px; }   /* 間距放在圖上：沒有徽章時不會多出空白 */`;
     if (!s.display.badges || BP === 'left') return c;
     if (R) return c + `
@@ -3078,8 +3086,8 @@ ${S(' .meta::before')} {
 #log > div .name { order: 1; }
 #log > div .badges { order: 2; }`;
     const pos = BP === 'top'
-      ? `bottom: 100%; left: 50%; transform: translateX(-50%); margin-bottom: ${g}px;`
-      : `top: 50%; transform: translateY(-50%); ${BP === 'outL' ? `right: 100%; margin-right: ${g}px;` : `left: 100%; margin-left: ${g}px;`}`;
+      ? `bottom: 100%; left: 50%; transform: translate(calc(-50% + ${bx}px), ${by}px); margin-bottom: ${g}px;`
+      : `top: 50%; transform: translate(${bx}px, calc(-50% + ${by}px)); ${BP === 'outL' ? `right: 100%; margin-right: ${g}px;` : `left: 100%; margin-left: ${g}px;`}`;
     return c + `
 /* 徽章：${{ outL: '名稱框外・左側', outR: '名稱框外・右側', top: '名稱框上方' }[BP]} */${N.inline ? `
 #log > div .meta { display: inline-flex; align-items: center; }   /* 同框：名稱只佔自己的寬度，框外徽章才會貼著名稱 */` : ''}
@@ -4645,12 +4653,13 @@ function app() {
     // 依製作流程排序：先決定整體 → 外觀 → 進階
     tabs: [
       { id: 'quick',  label: '快速設定', ic: '🧭', grp: '入門', desc: '一步一步選擇聊天室的樣子，完全沒概念也能做' },
-      { id: 'basic',  label: '基礎',   ic: '⚙', grp: '整體', desc: '位置、快速主題、顯示元素、字體、圖片壓縮' },
-      { id: 'layout', label: '版面',   ic: '▤', desc: '排列方向、尺寸、間距、錯位、對話框外觀' },
+      { id: 'themes', label: '快速主題', ic: '🎨', desc: '點一下就套用一整套配色、形狀、排法與動畫' },
+      { id: 'basic',  label: '字體',   ic: '𝐀', grp: '整體', desc: '名稱與訊息的字體、大小、顏色、描邊 / 陰影、表情符號大小' },
+      { id: 'layout', label: '版面',   ic: '▤', desc: '聊天室位置、排列方向、尺寸、間距、錯位、對話框外觀' },
       { id: 'roles',  label: '左右/AB', ic: '⇆', desc: '靠左 / 靠右 / 一左一右，A/B 交替樣式' },
-      { id: 'name',   label: '名稱框', ic: '🏷', grp: '外觀', desc: '名稱框樣式、同框模式' },
+      { id: 'name',   label: '名稱框', ic: '🏷', grp: '外觀', desc: '顯示名稱 / 徽章、名稱框樣式、同框模式' },
       { id: 'avatar', label: '頭像',   ic: '◉', desc: '頭像、頭像輪流' },
-      { id: 'deco',   label: '裝飾格', ic: '✦', desc: '對話框 / 名稱框的底圖、裝飾格，以及側邊裝飾' },
+      { id: 'deco',   label: '裝飾格', ic: '✦', desc: '對話框 / 名稱框的底圖、裝飾格、側邊裝飾，以及圖片壓縮與網址圖片' },
       { id: 'fx',     label: '動畫',   ic: '✧', desc: '進場動畫、持續動畫、離場動畫' },
       { id: 'badge',  label: '特殊框', ic: '🛡', grp: '進階', desc: '依身分徽章、使用者名字或特定詞語換成特殊框（需要 JS）' },
       { id: 't3d',    label: '3D',     ic: '◈', desc: '3D 透視與傾斜' },
