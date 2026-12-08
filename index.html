@@ -576,6 +576,28 @@
         <p class="warn" x-show="s.font.emoteSolo > 0 && !s.js.enabled">需要啟用 JS 標記才會生效 <button class="mini" @click="s.js.enabled = true">啟用 JS 標記</button>（匯出時記得把 JS 一起貼到 Streamlabs 的 JS 分頁）</p>
         <div class="row"><label>名稱用平台色</label><input type="checkbox" x-model="s.font.name.useUserColor"></div>
       </details>
+      <details open @cg-yt-loaded.window="ui.ytCount = $event.detail">
+        <summary>YouTube 表情</summary>
+        <p class="hint">Streamlabs 拿不到 YouTube 專屬表情（<code>:hand-pink-waving:</code>、<code>:yt:</code> 這類）的圖片，聊天室只會顯示文字代碼。開啟後由 JS 依表情清單把代碼換回圖片；一般的 😀 表情本來就正常，不受影響。</p>
+        <div class="row"><label>代碼換成圖片</label><input type="checkbox" x-model="s.font.yt.on"></div>
+        <p class="warn" x-show="s.font.yt.on && !s.js.enabled">需要啟用 JS 標記才會生效 <button class="mini" @click="s.js.enabled = true">啟用 JS 標記</button>（匯出時記得把 JS 一起貼到 Streamlabs 的 JS 分頁）</p>
+        <div class="row" x-show="s.font.yt.on"><label>認不出的代碼</label>
+          <select @change="s.font.yt.hide = $event.target.value === 'true'">
+            <option value="false" :selected="!s.font.yt.hide">保留文字</option>
+            <option value="true" :selected="s.font.yt.hide">隱藏</option></select></div>
+        <p class="hint" x-show="s.font.yt.on">清單裡沒有的代碼（例如頻道<b>會員表情</b> <code>:_名稱:</code>）預設保留原本的文字；選「隱藏」就直接拿掉。</p>
+        <div x-show="s.font.yt.on">
+          <p class="hint" style="margin:6px 0 4px"><b>會員表情 / 自訂表情</b>（一行一個：<code>:代碼: 圖片網址</code>）</p>
+          <textarea rows="3" x-model.lazy="s.font.yt.custom" placeholder=":_mychannelhi: https://yt3.ggpht.com/……" style="width:100%;box-sizing:border-box;font-family:monospace;font-size:12px"></textarea>
+          <p class="hint">會員表情的圖片網址：在 YouTube 聊天室對表情按右鍵 →「複製圖片網址」。只接受 https 開頭的網址。</p>
+          <div class="row"><label>表情清單網址</label>
+            <input type="text" x-model.lazy="s.font.yt.list" style="flex:1;min-width:0;font-size:11px">
+            <button class="mini" @click="s.font.yt.list = YT_LIST_URL" x-show="s.font.yt.list !== YT_LIST_URL">還原</button></div>
+          <p class="hint">預設用公開的 YouTube 表情清單（約 100 個常用表情）。
+            <span x-show="ui.ytCount > 0" x-text="'目前已載入 ' + ui.ytCount + ' 個。'"></span>
+            <span x-show="ui.ytCount === 0">清單沒有載入成功（網路或網址有問題），目前只能用內建的 3 個常用表情和你自訂的表情。</span></p>
+        </div>
+      </details>
     </section>
 
     <!-- ===== 版面 ===== -->
@@ -2436,6 +2458,8 @@ function defaultState() {
       body: { family: 'sans-serif', color: '#ffffff', size: 16, fx: makeTextFx() },
       emote: 1.6,   // 表情符號高度（倍數，相對內文字級）
     emoteSolo: 0,   // 只有貼圖（沒有文字）的訊息：貼圖放大成幾倍（0 = 不放大；需要 JS 標記）
+      // YouTube 表情：Streamlabs 收不到 YouTube 專屬表情的圖片，只會顯示 :hand-pink-waving: 這種文字代碼 → JS 換回圖片
+      yt: { on: true, hide: false, custom: '', list: YT_LIST_URL },
     },
     layout: {
       flow: 'vertical', boxAlign: 'start', textAlign: 'left',
@@ -4442,6 +4466,10 @@ function encodeImage(file, opts) {
  * Streamlabs 會在徽章圖片標上 class「badge 〇〇-icon」（實測：platform / moderator / subscriber /
  * turbo / premium / bits / sub-gifter；YouTube 會員也是 subscriber-icon）→ 直接讀 class 判斷身分。
  * 不依賴 onEventReceived：編輯器預覽的測試訊息不會觸發事件（實測）。 */
+const YT_LIST_URL = 'https://gist.githubusercontent.com/ZonianMidian/fc833761e7d31a3e64cd0ff288d61067/raw/ad5b3332ecb837ae77205f8d9062d918d52a9ece/youtube_emojis.json';
+/* 自訂 YouTube 表情（頻道會員表情等）：一行一個「:代碼: 圖片網址」→ { 代碼: 網址 }（只收 https 網址） */
+const ytCustomMap = txt => { const m = {}; String(txt || '').split(/\n+/).forEach(l => { const r = /^\s*:?([\w-]+):?\s+(https:\/\/\S+)\s*$/.exec(l); if (r) m[r[1].toLowerCase()] = r[2]; }); return m; };
+const ytCfg = s => ({ on: !!(s.js.enabled && s.font.yt.on), hide: !!s.font.yt.hide, map: ytCustomMap(s.font.yt.custom), url: /^https:\/\//.test(s.font.yt.list || '') ? s.font.yt.list : '' });
 const CG_MARKER_JS = `/* Claude客製化Streamlabs聊天室・身分與編號標記 —— 貼到 Streamlabs Chat Box「自訂 HTML/CSS」的 JS 分頁（整段取代） */
 (function () {
   var seq = 0;
@@ -4449,6 +4477,7 @@ const CG_MARKER_JS = `/* Claude客製化Streamlabs聊天室・身分與編號標
   var NMAXC = /*NMAXC*/0;   // 名字超過幾個字就省略（0 = 不限）
   var MATCH = /*MATCH*/[];   // 特殊框：依名字 / 關鍵字偵測（生成器自動產生）
   var SDL = /*SD*/[];        // 側邊裝飾：同時開兩邊以上時，每則訊息加上這些邊的元素
+  var YT = /*YT*/{};         // YouTube 表情：把 :代碼: 換回圖片（on 開關 / hide 隱藏認不出的代碼 / map 自訂表情 / url 表情清單）
   window.__cgMarkerReset = function () { seq = 0; };   // 生成器預覽用，Streamlabs 用不到
   // 名字太長：保留前 NMAXC 個字，後面換成「…」（data-from 保留完整名字，特殊框的名字比對不受影響）
   function cutName(row) {
@@ -4479,6 +4508,69 @@ const CG_MARKER_JS = `/* Claude客製化Streamlabs聊天室・身分與編號標
       }
     }
     kill.forEach(function (k) { if (k.parentNode) k.parentNode.removeChild(k); });
+  }
+  // ---- YouTube 表情 ----
+  // Streamlabs 拿不到 YouTube 專屬表情（:hand-pink-waving:、:yt:…）的圖片，只給文字代碼；這裡用表情清單把代碼換回圖片
+  var YT_BASE = {
+    'hand-pink-waving': 'https://yt3.ggpht.com/KOxdr_z3A5h1Gb7kqnxqOCnbZrBmxI2B_tRQ453BhTWUhYAlpg5ZP8IKEBkcvRoY8grY91Q=s48-c',
+    'face-blue-smiling': 'https://yt3.ggpht.com/cktIaPxFwnrPwn-alHvnvedHLUJwbHi8HCK3AgbHpphrMAW99qw0bDfxuZagSY5ieE9BBrA=s48-c',
+    'face-red-droopy-eyes': 'https://yt3.ggpht.com/oih9s26MOYPWC_uL6tgaeOlXSGBv8MMoDrWzBt-80nEiVSL9nClgnuzUAKqkU9_TWygF6CI=s48-c'
+  };
+  var ytList = null, ytUrl = '', ytWait = [];
+  function ytCfg() { return window.__cgPreviewYT || YT; }
+  function ytLoad(url) {
+    if (ytList && ytUrl === url) return;
+    if (ytUrl === url && ytList === null && ytUrl) return;   // 載入中
+    ytUrl = url; ytList = null;
+    var done = function (m) {
+      if (ytUrl !== url) return;
+      ytList = m;
+      var n = 0; for (var k in m) n++;
+      try { window.dispatchEvent(new CustomEvent('cg-yt-loaded', { detail: n })); } catch (e) {}
+      ytWait.splice(0).forEach(function (row) { yt(row); solo(row); });
+    };
+    if (!url || !window.fetch) return done({});
+    fetch(url).then(function (r) { return r.json(); }).then(function (a) {
+      var m = {};
+      (Array.isArray(a) ? a : []).forEach(function (e) {
+        var k = String(e && e.name || '').replace(/^:|:$/g, '').toLowerCase();
+        if (k && /^https:\\/\\/yt\\d?\\.ggpht\\.com\\//.test(e.image || '')) m[k] = e.image;
+      });
+      done(m);
+    }).catch(function () { done({}); });
+  }
+  function ytImg(code, url) {
+    var s = document.createElement('span'); s.className = 'emote cg-yt';
+    var i = document.createElement('img'); i.src = url; i.alt = ':' + code + ':'; i.title = ':' + code + ':';
+    s.appendChild(i); return s;
+  }
+  function yt(row) {
+    var c = ytCfg();
+    if (!c || !c.on) return;
+    var m = row.querySelector('.message');
+    if (!m) return;
+    ytLoad(c.url || '');
+    var re = /:(_?[a-z][\\w-]*):/gi, texts = [], w = document.createTreeWalker(m, 4), t, pending = false;
+    while ((t = w.nextNode())) if (t.nodeValue.indexOf(':') >= 0) texts.push(t);
+    texts.forEach(function (node) {
+      var v = node.nodeValue, last = 0, hit = false, frag = document.createDocumentFragment(), r;
+      re.lastIndex = 0;
+      while ((r = re.exec(v))) {
+        var k = r[1].toLowerCase(), url = (c.map && c.map[k]) || YT_BASE[k] || (ytList && ytList[k]);
+        if (!url && (ytList === null || !c.hide)) {   // 認不出來：清單還沒載完先不動 / 沒開隱藏就保留文字
+          if (ytList === null) pending = true;
+          re.lastIndex = r.index + r[0].length - 1;   // 結尾的冒號可能是下一個代碼的開頭（像 abc:yt:）
+          continue;
+        }
+        frag.appendChild(document.createTextNode(v.slice(last, r.index)));
+        if (url) frag.appendChild(ytImg(k, url));
+        last = r.index + r[0].length; hit = true;
+      }
+      if (!hit) return;
+      frag.appendChild(document.createTextNode(v.slice(last)));
+      node.parentNode.replaceChild(frag, node);
+    });
+    if (pending && ytWait.indexOf(row) < 0) ytWait.push(row);
   }
   // 讀徽章 class：badge moderator-icon → moderator；platform-icon 的圖片網址判斷平台
   function roles(row) {
@@ -4539,8 +4631,8 @@ const CG_MARKER_JS = `/* Claude客製化Streamlabs聊天室・身分與編號標
       row.setAttribute('data-par', seq % 2 ? 'odd' : 'even');
       for (var n = 2; n <= 10; n++) row.setAttribute('data-m' + n, String((seq - 1) % n + 1));
     }
-    roles(row); cut(row); cutName(row); solo(row); sdeco(row);
-    setTimeout(function () { roles(row); cut(row); cutName(row); solo(row); }, 300);   // 徽章圖片 / 內容晚一點才放進來時再處理一次
+    yt(row); roles(row); cut(row); cutName(row); solo(row); sdeco(row);
+    setTimeout(function () { yt(row); roles(row); cut(row); cutName(row); solo(row); }, 300);   // 徽章圖片 / 內容晚一點才放進來時再處理一次
   }
   function start() {
     var log = document.getElementById('log');
@@ -4615,7 +4707,7 @@ const MOCK_POOL = [
   { name: '訂閱小明', color: '#1e90ff', badges: [BG.tw, BG.sub], text: '這是一段比較長的訊息，用來測試自動換行與對話框寬度是否正常運作，也順便看看裝飾在長框上的位置。' },
   { name: 'pogchamp', color: '#9b59ff', badges: [BG.yt], text: '謝謝訂閱！' },
   { name: 'yt_mod', color: '#00ad03', badges: [BG.yt, BG.mod], text: '這局一定贏' },
-  { name: 'yt_member', color: '#ff4500', badges: [BG.yt, BG.mem], text: 'GG' },
+  { name: 'yt_member', color: '#ff4500', badges: [BG.yt, BG.mem], text: 'GG :hand-pink-waving::face-blue-smiling:' },   // YouTube 表情代碼（JS 換成圖片）
   { name: 'emote_fan', color: '#ff8c00', badges: [BG.tw], text: '', emotes: 1 },          // 只有貼圖
   { name: 'chat_lover', color: '#20b2aa', badges: [BG.tw], text: '這個貼圖太好笑了', emotes: 1 },   // 文字 + 貼圖
   { name: 'super_long_username_2026', color: '#e8a0ff', badges: [BG.tw], text: '我的名字很長' },   // 測試名字省略
@@ -4627,7 +4719,7 @@ const MOCK_POOL = [
 function app() {
   return {
     s: defaultState(),
-    ui: { tab: 'quick', wiz: 0, sdSide: 'left', themeCat: '全部', themeId: '', pvSize: 'fill', pvZoom: 100, pvW: 1920, pvH: 1080, pvBox: { w: 800, h: 600 }, history: [], canUndo: false, canRedo: false, embedSettings: true, ask: { open: false, text: '', okLabel: '確定', res: null }, roleFold: {}, previewBg: 'checker', previewBgImg: '', helpOpen: false, welcomeDone: false, saveState: '', styleSet: 'A', minify: true, exportOpen: false, copied: false, slotTarget: 'bubble', cell: 'tl', replay: 0, grid3d: true, toast: null, urlDlg: { open: false, value: '', err: '', note: '', busy: false, canForce: false } },
+    ui: { tab: 'quick', wiz: 0, sdSide: 'left', themeCat: '全部', themeId: '', pvSize: 'fill', pvZoom: 100, pvW: 1920, pvH: 1080, pvBox: { w: 800, h: 600 }, history: [], canUndo: false, canRedo: false, embedSettings: true, ask: { open: false, text: '', okLabel: '確定', res: null }, roleFold: {}, previewBg: 'checker', previewBgImg: '', helpOpen: false, welcomeDone: false, saveState: '', styleSet: 'A', minify: true, exportOpen: false, copied: false, slotTarget: 'bubble', cell: 'tl', replay: 0, grid3d: true, toast: null, ytCount: null, urlDlg: { open: false, value: '', err: '', note: '', busy: false, canForce: false } },
     authorGif: window.CG_AUTHOR_GIF || '',
     exportText: '',
     exportJS: '',
@@ -4986,7 +5078,7 @@ function app() {
         this.toast('已自動偵測切割線與延伸範圍，請看示意圖微調');
       } catch (e) { this.toast('這張圖無法自動偵測（網址圖片可能被跨網域限制），請手動調整', true); }
     },
-    THEMES, WIZ_STEPS, WIZ_PICS,
+    THEMES, WIZ_STEPS, WIZ_PICS, YT_LIST_URL,
     themeCards: [],   // init 時算好：{ t, mini（小預覽 HTML）, cats（分類） }
     get themeChips() {
       const all = ['全部', '一左一右', '靠左', '靠右', '置中', '橫式', '有頭像', 'A/B 交替', '持續動畫'];
@@ -5220,6 +5312,8 @@ function app() {
       window.__cgPreviewNameMax = this.s.js.enabled ? (+this.s.layout.nameMaxChars || 0) : 0;
       window.__cgPreviewMatch = this.s.js.enabled ? roleMatchList(this.s.roles.list) : [];
       window.__cgPreviewSD = sdEls(this.s);
+      window.__cgPreviewYT = ytCfg(this.s);
+      this.$watch(() => JSON.stringify(ytCfg(this.s)), () => { window.__cgPreviewYT = ytCfg(this.s); this.resetMock(); });
       this.$watch(() => JSON.stringify(sdEls(this.s)), () => { window.__cgPreviewSD = sdEls(this.s); this.resetMock(); });
       this.$watch(() => this.s.js.enabled ? JSON.stringify(roleMatchList(this.s.roles.list)) : '', () => {
         window.__cgPreviewMatch = this.s.js.enabled ? roleMatchList(this.s.roles.list) : [];
@@ -5427,7 +5521,8 @@ function app() {
       this.exportJS = CG_MARKER_JS.replace('/*MAXC*/0', String(Math.max(0, +this.s.layout.maxChars || 0)))
         .replace('/*NMAXC*/0', String(Math.max(0, +this.s.layout.nameMaxChars || 0)))
         .replace('/*MATCH*/[]', JSON.stringify(roleMatchList(this.s.roles.list)))
-        .replace('/*SD*/[]', JSON.stringify(sdEls(this.s)));
+        .replace('/*SD*/[]', JSON.stringify(sdEls(this.s)))
+        .replace('/*YT*/{}', JSON.stringify(ytCfg(this.s)).replace(/</g, '\\u003c'));
       this.ui.exportOpen = true;
     },
     /* 複製：有些環境（例如被嵌在別的網頁 / 預覽框裡）會封鎖 Clipboard API → 依序退回
