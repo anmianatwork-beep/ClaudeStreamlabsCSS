@@ -1996,7 +1996,33 @@
 <!-- ================= 匯出視窗 ================= -->
 <div class="modal" x-show="ui.exportOpen" x-transition @click.self="ui.exportOpen = false" @keydown.escape.window="ui.exportOpen = false" style="display:none">
   <div class="modal-box">
-    <div class="row" style="margin:0"><b style="flex:1">匯出 CSS（貼到 Streamlabs Chat Box → 自訂 HTML/CSS）</b><button class="mini" @click="ui.exportOpen = false">關閉 ✕</button></div>
+    <div class="row" style="margin:0"><b style="flex:1" x-text="ui.exportTarget === 'oc' ? '匯出 OneComme（わんコメ）範本' : '匯出 CSS（貼到 Streamlabs Chat Box → 自訂 HTML/CSS）'"></b><button class="mini" @click="ui.exportOpen = false">關閉 ✕</button></div>
+    <div class="row" style="margin:8px 0 4px">
+      <label>匯出到</label>
+      <div class="seg">
+        <button :class="{ on: ui.exportTarget === 'sl' }" @click="ui.exportTarget = 'sl'">Streamlabs</button>
+        <button :class="{ on: ui.exportTarget === 'oc' }" @click="ui.exportTarget = 'oc'">OneComme（わんコメ）</button>
+      </div>
+    </div>
+    <div x-show="ui.exportTarget === 'oc'">
+      <p class="hint">わんコメ是免費的留言軟體，YouTube 表情、會員表情、觀眾頭像都能正常顯示。下載的 zip 是一個わんコメ範本，樣式和這裡做的一模一樣（CSS 沒有字數限制，Base64 圖片不會被截斷）。</p>
+      <div class="steps">
+        <span><b>1</b>按下面的「下載わんコメ範本」</span><span><b>2</b>わんコメ →「テンプレート」→「カスタム」，把 zip 直接拖進去</span>
+        <span><b>3</b>在範本上把「ここをドラッグしてOBSに入れる」拖進 OBS</span><span><b>4</b>OBS 來源的寬高設成和預覽一樣</span>
+      </div>
+      <div class="row"><label>範本名稱</label><input type="text" x-model="ui.ocName" style="flex:1;min-width:0"></div>
+      <div class="row"><label>資料夾名稱</label><input type="text" x-model="ui.ocFolder" style="flex:1;min-width:0" placeholder="只能用英文、數字、-"></div>
+      <p class="hint">資料夾名稱只能用英文、數字和 -。更新樣式時，先在わんコメ刪掉舊的範本再拖新的進去（OBS 裡的來源不用重拉，重新整理即可）；想同時保留好幾套，就換不同的資料夾名稱。</p>
+      <label class="hint" style="display:flex; align-items:center; gap:6px; margin:6px 0; cursor:pointer" x-show="s.avatar.enabled">
+        <input type="checkbox" x-model="ui.ocUserAv">
+        頭像改用觀眾自己的頭像（頭像裝飾照樣疊在上面；觀眾沒有頭像時用你設定的圖）</label>
+      <p class="hint" x-show="!s.avatar.enabled">想顯示觀眾自己的頭像：先到「頭像」分頁開啟「顯示頭像」，這裡就會出現選項。</p>
+      <div class="row" style="justify-content:flex-end">
+        <button class="btn" @click="downloadOneComme()">下載わんコメ範本（.zip）</button>
+      </div>
+      <p class="hint">在わんコメ外直接打開 index.html 會顯示「收不到留言」，這是正常的；網址後面加 <code>?demo=1</code> 可以看測試留言。</p>
+    </div>
+    <div x-show="ui.exportTarget !== 'oc'">
     <div class="steps">
       <span><b>1</b>複製下面的 CSS</span><span><b>2</b>Streamlabs → Chat Box → 啟用自訂 HTML/CSS</span>
       <span><b>3</b>CSS 分頁全選刪除後貼上</span><span x-show="s.js.enabled"><b>4</b>JS 分頁同樣貼上</span><span><b x-text="s.js.enabled ? 5 : 4"></b>儲存設定</span>
@@ -2049,6 +2075,7 @@
         </div>
       </div>
     </template>
+    </div>
   </div>
 </div>
 
@@ -3153,12 +3180,14 @@ ${S(' .meta::before')} {
   const pool = (A.pool || []).filter(id => s.assets[id]).slice(0, 10);
   const rotActive = A.enabled && A.rotate && A.rotate.enabled && pool.length > 0;
   const baseAvatar = rotActive ? POOL : A.assetId;
+  // OneComme 版：有觀眾頭像的訊息會設 --cg-av-off: none，把設定的頭像圖換成透明（觀眾頭像另外放在 .cg-uav 裡）
+  const ocAv = v => opts.oc && opts.userAvatar ? `var(--cg-av-off, ${v})` : v;
   const avatarLayers = (avatarId, phColor, mirror, avGrid = s.slots.avatar) => {
     const flip = mirror && gridHasDeco(avGrid);
     const ar = avatarId && avatarId !== POOL ? refAvatar(avatarId, flip) : null;
     const main = {
-      img: avatarId === POOL ? (flip ? 'var(--cg-av-m)' : 'var(--cg-av)')
-         : ar ? ar.v : `radial-gradient(circle closest-side, ${phColor} 97%, transparent 100%)`,
+      img: ocAv((avatarId === POOL ? (flip ? 'var(--cg-av-m)' : 'var(--cg-av)')
+         : ar ? ar.v : `radial-gradient(circle closest-side, ${phColor} 97%, transparent 100%)`)),
       pos: 'center', size: `${A.size}px ${A.size}px`,
     };
     return { flip, css: bgProps([...cellLayers(avGrid, 'fg', avM), main, ...cellLayers(avGrid, 'bg', avM)]) };
@@ -4466,6 +4495,217 @@ function encodeImage(file, opts) {
  * Streamlabs 會在徽章圖片標上 class「badge 〇〇-icon」（實測：platform / moderator / subscriber /
  * turbo / premium / bits / sub-gifter；YouTube 會員也是 subscriber-icon）→ 直接讀 class 判斷身分。
  * 不依賴 onEventReceived：編輯器預覽的測試訊息不會觸發事件（實測）。 */
+
+/* ======================================================================
+ * OneComme（わんコメ）版
+ *   わんコメ的範本是一個資料夾（index.html + css + js），放在 templates/custom/ 底下，
+ *   用わんコメ附的 OneSDK（../__origin/js/onesdk.js）收留言。
+ *   這裡的 script.js 把留言畫成和 Streamlabs 一模一樣的結構（#log > div > .meta / .message），
+ *   所以同一份 CSS / JS 標記可以直接用。YouTube 表情、會員表情在わんコメ裡本來就是圖片。
+ * ==================================================================== */
+/* 把頭像規則（#log > div…::before）複製一份給 .cg-uav（觀眾頭像的容器）：只留位置 / 大小，拿掉背景與內容 */
+function ocAvatarRules(css) {
+  const out = [];
+  const isAvSel = sel => /#log > div[^\s>+~,]*::before$/.test(sel.trim());
+  const walk = (txt) => {
+    let i = 0;
+    while (i < txt.length) {
+      const open = txt.indexOf('{', i);
+      if (open < 0) break;
+      const head = txt.slice(i, open).replace(/\/\*[\s\S]*?\*\//g, '').trim();
+      let d = 1, j = open + 1;
+      while (j < txt.length && d) { if (txt[j] === '{') d++; else if (txt[j] === '}') d--; j++; }
+      const body = txt.slice(open + 1, j - 1);
+      if (/^@(media|supports)/.test(head)) {
+        const n0 = out.length; walk(body);
+        if (out.length > n0) { const inner = out.splice(n0).join('\n'); out.push(`${head} {\n${inner}\n}`); }
+      } else if (!head.startsWith('@')) {
+        const sels = head.split(',').map(x => x.trim()).filter(isAvSel);
+        if (sels.length) {
+          const decl = body.split(';').map(x => x.trim()).filter(x => x && !/^(background|content|mask|-webkit-mask|border-image|filter)\b/i.test(x));
+          if (decl.length) out.push(`${sels.map(x => x.replace(/::before$/, ' > .cg-uav')).join(',\n')} {\n  ${decl.join(';\n  ')};\n}`);
+        }
+      }
+      i = j;
+    }
+  };
+  walk(css);
+  return out.join('\n');
+}
+function ocExtraCSS(s, css, userAvatar) {
+  const A = s.avatar;
+  let x = `
+/* ===== OneComme（わんコメ）頁面基本設定 ===== */
+html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; }
+#log > div .cg-paid { font-weight: 700; margin-right: .4em; }`;
+  if (userAvatar && A.enabled) {
+    x += `
+/* 觀眾頭像：和設定的頭像同一個位置（規則從頭像複製過來），放在頭像裝飾的下面 */
+#log > div > .cg-uav { display: block; z-index: 0 !important; pointer-events: none; }
+#log > div:not([data-uav]) > .cg-uav { display: none; }
+#log > div > .cg-uav > img { position: absolute; left: 50%; top: 50%; width: ${A.size}px; height: ${A.size}px; transform: translate(-50%, -50%); border-radius: ${A.radius}%; object-fit: cover; }
+` + ocAvatarRules(css);
+  }
+  return x;
+}
+/* わんコメ範本的 script.js：收留言 → 畫成 Streamlabs 的結構 */
+const OC_SCRIPT = `/* Claude客製化Streamlabs聊天室・OneComme（わんコメ）版 —— 收留言並畫成和 Streamlabs 相同的結構 */
+(function () {
+  var CFG = /*OCCFG*/{};
+  var log = document.getElementById('log');
+  var rows = {};          // 留言 id → 畫面上的那一列
+  var order = [];
+  var START = Date.now();
+  var MAX = 50;           // 畫面上最多保留幾則
+  var PF = {
+    youtube: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3C!--youtube--%3E%3Crect x='1' y='4' width='22' height='16' rx='5' fill='%23ff0000'/%3E%3Cpath d='M10 8.5v7l6-3.5z' fill='%23fff'/%3E%3C/svg%3E",
+    twitch: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3C!--twitch--%3E%3Cpath d='M4 2 2.5 6v14h5v3h3l3-3h4l4.5-4.5V2z' fill='%239146ff'/%3E%3Cpath d='M10 7h2v6h-2zm5 0h2v6h-2z' fill='%23fff'/%3E%3C/svg%3E"
+  };
+  var BLANK = "data:image/gif;base64,R0lGODlhAQABAAAAACw=";
+  function kindOf(b) {
+    var t = ((b.type || '') + ' ' + (b.label || '') + ' ' + (b.url || '')).toLowerCase();
+    if (/owner|broadcaster|配信者|オーナー|擁有者|主播/.test(t)) return 'broadcaster';
+    if (/moderator|モデレーター|管理員|版主/.test(t)) return 'moderator';
+    if (/verified|認証|驗證/.test(t)) return 'verified';
+    if (/sub.?gift|gifter/.test(t)) return 'sub-gifter';
+    if (/member|メンバー|會員|subscriber|サブスク|訂閱/.test(t)) return 'subscriber';
+    if (/vip/.test(t)) return 'vip';
+    if (/prime|premium/.test(t)) return 'premium';
+    if (/turbo/.test(t)) return 'turbo';
+    if (/bits|cheer/.test(t)) return 'bits';
+    return 'badge';
+  }
+  function img(cls, src, alt) {
+    var i = document.createElement('img');
+    i.className = cls; i.src = src; if (alt) i.alt = alt;
+    return i;
+  }
+  // 留言內容：只留文字和圖片（表情 / 貼圖），其他標籤一律當成純文字
+  function fill(dst, html) {
+    var t = document.createElement('template');
+    t.innerHTML = String(html == null ? '' : html);
+    (function walk(src, out) {
+      [].forEach.call(src.childNodes, function (n) {
+        if (n.nodeType === 3) out.appendChild(document.createTextNode(n.nodeValue));
+        else if (n.nodeType === 1 && n.tagName === 'IMG') {
+          var u = n.getAttribute('src') || '';
+          if (!/^(https?:|data:image\\/)/i.test(u)) return;
+          var sp = document.createElement('span'); sp.className = 'emote';
+          sp.appendChild(img('', u, n.getAttribute('alt') || ''));
+          out.appendChild(sp);
+        } else if (n.nodeType === 1 && n.tagName === 'BR') out.appendChild(document.createTextNode(' '));
+        else if (n.nodeType === 1 && !/^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE)$/.test(n.tagName)) walk(n, out);
+      });
+    })(t.content, dst);
+  }
+  function build(c) {
+    var d = c.data || {}, name = String(d.displayName || d.name || '');
+    var row = document.createElement('div');
+    row.setAttribute('data-from', name);
+    row.setAttribute('data-id', String(d.id));
+    if (c.service) row.setAttribute('data-service', String(c.service));
+    if (CFG.av && d.profileImage && /^(https?:|data:image\\/)/i.test(d.profileImage)) {
+      row.setAttribute('data-uav', '1');
+      row.style.setProperty('--cg-av-off', 'none');
+      var u = document.createElement('i'); u.className = 'cg-uav';
+      u.appendChild(img('', d.profileImage, ''));
+      row.appendChild(u);
+    }
+    var meta = document.createElement('span'); meta.className = 'meta';
+    if (typeof d.color === 'string' && /^(#[0-9a-f]{3,8}|rgba?\\([\\d\\s.,%]+\\))$/i.test(d.color)) meta.style.color = d.color;
+    var bs = document.createElement('span'); bs.className = 'badges';
+    var svc = String(c.service || '').toLowerCase();
+    if (PF[svc]) bs.appendChild(img('badge platform-icon', PF[svc], svc));
+    var have = {};
+    (d.badges || []).forEach(function (b) {
+      if (!b || !b.url || !/^(https?:|data:image\\/)/i.test(b.url)) return;
+      var k = kindOf(b); have[k] = 1;
+      bs.appendChild(img('badge ' + k + '-icon', b.url, b.label || ''));
+    });
+    // 身分旗標沒有對應的徽章圖時（例如 YouTube 頻道擁有者），補一個看不見的徽章，讓特殊框照樣認得
+    [['isOwner', 'broadcaster'], ['isModerator', 'moderator'], ['isMember', 'subscriber']].forEach(function (p) {
+      if (d[p[0]] && !have[p[1]]) { var h = img('badge ' + p[1] + '-icon', BLANK, ''); h.style.display = 'none'; bs.appendChild(h); }
+    });
+    var nm = document.createElement('span'); nm.className = 'name'; nm.textContent = name;
+    meta.appendChild(bs); meta.appendChild(nm);
+    var msg = document.createElement('span'); msg.className = 'message';
+    if (d.paidText) { var p = document.createElement('span'); p.className = 'cg-paid'; p.textContent = String(d.paidText); msg.appendChild(p); }
+    fill(msg, d.comment);
+    row.appendChild(meta); row.appendChild(msg);
+    return row;
+  }
+  function ts(d) {
+    var v = d.timestamp; if (v == null) return NaN;
+    return typeof v === 'number' ? v : Date.parse(v);
+  }
+  function update(list) {
+    var seen = {};
+    (list || []).forEach(function (c) {
+      var d = c && c.data; if (!d || d.id == null) return;
+      var id = String(d.id); seen[id] = 1;
+      if (rows[id] !== undefined) return;
+      var t = ts(d);
+      if (!isNaN(t) && t < START - 15000) { rows[id] = null; return; }   // 打開之前的舊留言不顯示（和 Streamlabs 一樣只顯示新的）
+      if (!d.comment && !d.paidText) { rows[id] = null; return; }
+      var row = build(c);
+      rows[id] = row; order.push(id);
+      log.appendChild(row);
+    });
+    for (var id in rows) if (!seen[id]) { if (rows[id] && rows[id].parentNode) rows[id].parentNode.removeChild(rows[id]); delete rows[id]; }
+    order = order.filter(function (id) { return rows[id]; });
+    while (order.length > MAX) { var old = rows[order.shift()]; if (old && old.parentNode) old.parentNode.removeChild(old); }
+  }
+  var demo = /[?&]demo=1/.test(location.search);
+  if (typeof OneSDK === 'undefined' || demo) {
+    if (!demo) {
+      var e = document.createElement('div');
+      e.style.cssText = 'margin:8px;padding:10px 12px;background:rgba(120,20,20,.9);color:#fff;font:700 14px/1.6 sans-serif;position:relative;z-index:9';
+      e.textContent = '收不到留言：請把整個資料夾放進わんコメ的「テンプレート → カスタム」（拖曳 zip 進去即可），再從わんコメ把範本拖進 OBS。';
+      document.body.appendChild(e);
+      return;
+    }
+    var n = 0, D = [['viewer_42', '大家晚安～'], ['yt_member', 'GG'], ['anmia_ch', '歡迎大家來到直播間！今天要玩新遊戲喔']];
+    setInterval(function () {
+      var x = D[n % D.length]; n++;
+      var list = []; for (var k = Math.max(0, n - 10); k < n; k++) { var y = D[k % D.length]; list.push({ service: k % 2 ? 'youtube' : 'twitch', data: { id: 'demo' + k, name: y[0], comment: y[1], timestamp: Date.now() } }); }
+      update(list);
+    }, 1500);
+    return;
+  }
+  OneSDK.ready().then(function () {
+    OneSDK.setup({ permissions: OneSDK.usePermission([OneSDK.PERM.COMMENT]) });
+    OneSDK.subscribe({ action: 'comments', callback: update });
+    OneSDK.connect();
+  });
+})();`;
+/* 簡易 zip（不壓縮）：わんコメ可以直接把 zip 拖進「テンプレート → カスタム」 */
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = b => { let c = 0xffffffff; for (let i = 0; i < b.length; i++) c = CRC_T[(c ^ b[i]) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+function makeZip(files) {   // files: [{ name, data: string | Uint8Array }]
+  const enc = new TextEncoder(), parts = [], cen = [];
+  let off = 0;
+  const d = new Date(), dt = ((d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1)), dd = (((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate());
+  for (const f of files) {
+    const nm = enc.encode(f.name), data = typeof f.data === 'string' ? enc.encode(f.data) : f.data, crc = crc32(data);
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true);
+    h.setUint16(10, dt, true); h.setUint16(12, dd, true); h.setUint32(14, crc, true); h.setUint32(18, data.length, true); h.setUint32(22, data.length, true);
+    h.setUint16(26, nm.length, true); h.setUint16(28, 0, true);
+    parts.push(new Uint8Array(h.buffer), nm, data);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(10, 0, true);
+    c.setUint16(12, dt, true); c.setUint16(14, dd, true); c.setUint32(16, crc, true); c.setUint32(20, data.length, true); c.setUint32(24, data.length, true);
+    c.setUint16(28, nm.length, true); c.setUint32(38, f.name.endsWith('/') ? 0x10 : 0, true); c.setUint32(42, off, true);
+    cen.push(new Uint8Array(c.buffer), nm);
+    off += 30 + nm.length + data.length;
+  }
+  const cenSize = cen.reduce((a, b) => a + b.length, 0);
+  const e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true);
+  e.setUint32(12, cenSize, true); e.setUint32(16, off, true);
+  return new Blob([...parts, ...cen, new Uint8Array(e.buffer)], { type: 'application/zip' });
+}
+const ocFolder = v => (String(v || '').toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '') || 'claude-chat').slice(0, 40);
 const YT_LIST_URL = 'https://gist.githubusercontent.com/ZonianMidian/fc833761e7d31a3e64cd0ff288d61067/raw/ad5b3332ecb837ae77205f8d9062d918d52a9ece/youtube_emojis.json';
 /* 自訂 YouTube 表情（頻道會員表情等）：一行一個「:代碼: 圖片網址」→ { 代碼: 網址 }（只收 https 網址） */
 const ytCustomMap = txt => { const m = {}; String(txt || '').split(/\n+/).forEach(l => { const r = /^\s*:?([\w-]+):?\s+(https:\/\/\S+)\s*$/.exec(l); if (r) m[r[1].toLowerCase()] = r[2]; }); return m; };
@@ -4645,6 +4885,22 @@ const CG_MARKER_JS = `/* Claude客製化Streamlabs聊天室・身分與編號標
         });
       });
     }).observe(log, { childList: true });
+    // 訊息內容晚一點才放進來、或被 Streamlabs 重畫時，YouTube 表情代碼會再出現 → 監看訊息內部的變化，再換一次圖片
+    // （換過之後就沒有代碼了，所以不會一直重複觸發）
+    var ytPend = [];
+    new MutationObserver(function (muts) {
+      var c = ytCfg();
+      if (!c || !c.on) return;
+      muts.forEach(function (m) {
+        var n = m.target;
+        while (n && n.parentNode !== log) n = n.parentNode;
+        if (n && n.nodeType === 1 && ytPend.indexOf(n) < 0) ytPend.push(n);
+      });
+      if (ytPend.length) setTimeout(function () {
+        ytPend.splice(0).forEach(function (row) { if (row.parentNode === log) { yt(row); solo(row); } });
+      }, 0);
+    }).observe(log, { childList: true, characterData: true, subtree: true });
+    try { document.documentElement.setAttribute('data-cg-js', 'yt2'); } catch (e) {}   // 方便確認 Streamlabs 裡跑的是新版 JS
   }
   start();
 })();`;
@@ -4719,7 +4975,7 @@ const MOCK_POOL = [
 function app() {
   return {
     s: defaultState(),
-    ui: { tab: 'quick', wiz: 0, sdSide: 'left', themeCat: '全部', themeId: '', pvSize: 'fill', pvZoom: 100, pvW: 1920, pvH: 1080, pvBox: { w: 800, h: 600 }, history: [], canUndo: false, canRedo: false, embedSettings: true, ask: { open: false, text: '', okLabel: '確定', res: null }, roleFold: {}, previewBg: 'checker', previewBgImg: '', helpOpen: false, welcomeDone: false, saveState: '', styleSet: 'A', minify: true, exportOpen: false, copied: false, slotTarget: 'bubble', cell: 'tl', replay: 0, grid3d: true, toast: null, ytCount: null, urlDlg: { open: false, value: '', err: '', note: '', busy: false, canForce: false } },
+    ui: { tab: 'quick', wiz: 0, sdSide: 'left', themeCat: '全部', themeId: '', pvSize: 'fill', pvZoom: 100, pvW: 1920, pvH: 1080, pvBox: { w: 800, h: 600 }, history: [], canUndo: false, canRedo: false, embedSettings: true, ask: { open: false, text: '', okLabel: '確定', res: null }, roleFold: {}, previewBg: 'checker', previewBgImg: '', helpOpen: false, welcomeDone: false, saveState: '', styleSet: 'A', minify: true, exportOpen: false, copied: false, slotTarget: 'bubble', cell: 'tl', replay: 0, grid3d: true, toast: null, ytCount: null, exportTarget: 'sl', ocName: 'Claude聊天室', ocFolder: 'claude-chat', ocUserAv: true, urlDlg: { open: false, value: '', err: '', note: '', busy: false, canForce: false } },
     authorGif: window.CG_AUTHOR_GIF || '',
     exportText: '',
     exportJS: '',
@@ -5546,6 +5802,54 @@ function app() {
     async copyJS() {
       if (!(await this.copyText(this.exportJS, this.$refs.jsBox))) return;
       this.ui.copiedJS = true; setTimeout(() => this.ui.copiedJS = false, 1500);
+    },
+    /* OneComme（わんコメ）範本：CSS 與 JS 標記和 Streamlabs 版相同，另外加上收留言的 script.js */
+    ocMarkerJS() {
+      return CG_MARKER_JS.replace('/*MAXC*/0', String(Math.max(0, +this.s.layout.maxChars || 0)))
+        .replace('/*NMAXC*/0', String(Math.max(0, +this.s.layout.nameMaxChars || 0)))
+        .replace('/*MATCH*/[]', JSON.stringify(roleMatchList(this.s.roles.list)))
+        .replace('/*SD*/[]', JSON.stringify(sdEls(this.s)))
+        .replace('/*YT*/{}', '{"on":false}');   // わんコメ的 YouTube 表情本來就是圖片，不需要轉換
+    },
+    downloadOneComme() {
+      const userAv = !!(this.ui.ocUserAv && this.s.avatar.enabled);
+      const css = buildCSS(this.s, undefined, { oc: true, userAvatar: userAv });
+      const full = css + '\n' + ocExtraCSS(this.s, css, userAv);
+      const style = `/* Claude客製化Streamlabs聊天室 ${window.CG_VERSION || ''} by Anmianatwork —— OneComme（わんコメ）版 */\n` + (this.ui.minify ? minifyCSS(full) : full);
+      const dir = ocFolder(this.ui.ocFolder) + '/';
+      const name = String(this.ui.ocName || '').trim() || 'Claude聊天室';
+      const useJs = this.s.js.enabled || sdEls(this.s).length > 0;
+      const esc = x => x.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+      const html = `<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <title>${esc(name)}</title>
+  <link rel="stylesheet" href="./style.css?v=${Date.now()}">
+</head>
+<body>
+  <!-- Claude客製化Streamlabs聊天室・OneComme（わんコメ）版：結構和 Streamlabs Chat Box 相同 -->
+  <div id="log" class="sl__chat__layout"></div>
+  <script src="../__origin/js/onesdk.js"><\/script>${useJs ? `
+  <script src="./marker.js?v=${Date.now()}"><\/script>` : ''}
+  <script src="./script.js?v=${Date.now()}"><\/script>
+</body>
+</html>
+`;
+      const files = [
+        { name: dir, data: new Uint8Array(0) },
+        { name: dir + 'template.json', data: JSON.stringify({ name, author: 'Anmianatwork（Claude客製化Streamlabs聊天室）', description: '用 Claude客製化Streamlabs聊天室 做的聊天室樣式（OneComme 版）' }, null, 2) },
+        { name: dir + 'index.html', data: html },
+        { name: dir + 'style.css', data: style },
+        { name: dir + 'script.js', data: OC_SCRIPT.replace('/*OCCFG*/{}', JSON.stringify({ av: userAv })) },
+      ];
+      if (useJs) files.push({ name: dir + 'marker.js', data: this.ocMarkerJS() });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(makeZip(files));
+      a.download = dir.slice(0, -1) + '.zip'; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      this.toast(`已下載 ${dir.slice(0, -1)}.zip：拖進わんコメ的「テンプレート → カスタム」`);
     },
     downloadJS() {
       const a = document.createElement('a');
