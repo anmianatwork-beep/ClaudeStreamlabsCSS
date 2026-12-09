@@ -1468,6 +1468,27 @@
         <p class="warn" x-show="!s.js.enabled">特殊框需要先啟用 JS 標記。</p>
       </details>
 
+      <details>
+        <summary>通知框（StreamElements 版限定）</summary>
+        <p class="hint">用 <b>StreamElements</b> 匯出時，追隨、訂閱、小奇點等通知會變成聊天室裡的一則訊息。外觀用特殊框設計：身分代碼是 <code>alert-〇〇</code>（例如 <code>alert-sub</code>）。Streamlabs 與わんコメ版不會顯示通知。</p>
+        <template x-for="t in ALERT_TYPES" :key="'al-' + t[0]">
+          <div style="border-top:1px solid #2b2d36; padding:6px 0">
+            <div class="row" style="margin:2px 0"><label><input type="checkbox" x-model="s.alerts[t[0]].on"> <span x-text="t[1]"></span></label>
+              <span class="hint" style="margin:0" x-text="t[2] + '　代碼 alert-' + t[0]"></span></div>
+            <template x-for="f in t[3]" :key="t[0] + f">
+              <div class="row" style="margin:2px 0" x-show="s.alerts[t[0]].on"><label class="hint" style="margin:0" x-text="ALERT_TEXT_LABEL[f]"></label>
+                <input type="text" x-model.lazy="s.alerts[t[0]][f]" style="flex:1;min-width:0"></div>
+            </template>
+          </div>
+        </template>
+        <p class="hint">名稱框裡已經有名字（贈送訂閱時是送禮的人），所以文字預設不重複寫名字。文字裡可用：<code>{name}</code> 名字、<code>{amount}</code> 數量 / 金額 / 月數、<code>{sender}</code> 送禮的人、<code>{message}</code> 觀眾留的話。</p>
+        <div class="row"><label>附上觀眾留的話</label><input type="checkbox" x-model="s.alerts.showMsg"><span class="hint" style="margin:0">（另起一行，小一點）</span></div>
+        <div class="row" style="flex-wrap:wrap; gap:6px">
+          <button class="mini" @click="addAlertRoles()">＋ 一鍵建立通知框樣式（特殊框）</button>
+          <button class="mini" @click="previewAlerts()">在預覽顯示通知</button>
+        </div>
+      </details>
+
       <template x-if="s.js.enabled">
         <details open>
           <summary>特殊框（越上面越優先）</summary>
@@ -1809,9 +1830,9 @@
     <div class="dpr-wrap" :style="dprWrapStyle">
     <div id="log" class="sl__chat__layout">
       <template x-for="m in mock" :key="m.id + '-' + ui.replay">
-        <div :data-from="nameOf(m)" :data-id="m.id">
+        <div :data-from="nameOf(m)" :data-id="m.id" :data-alert="m.alert || null" :class="m.alert ? 'cg-alert' : ''">
           <span class="meta" :style="'color: ' + m.color">
-            <span class="badges"><template x-for="b in m.badges"><img :class="'badge ' + b.cls" :src="b.src"></template></span>
+            <span class="badges"><template x-for="b in m.badges"><img :class="'badge ' + b.cls" :src="b.src" :style="b.hide ? 'display:none' : ''"></template></span>
             <span class="name" x-text="nameOf(m)"></span>
           </span>
           <span class="message" x-html="msgHtml(m)"></span>
@@ -1996,14 +2017,39 @@
 <!-- ================= 匯出視窗 ================= -->
 <div class="modal" x-show="ui.exportOpen" x-transition @click.self="ui.exportOpen = false" @keydown.escape.window="ui.exportOpen = false" style="display:none">
   <div class="modal-box">
-    <div class="row" style="margin:0"><b style="flex:1" x-text="ui.exportTarget === 'oc' ? '匯出 OneComme（わんコメ）範本' : '匯出 CSS（貼到 Streamlabs Chat Box → 自訂 HTML/CSS）'"></b><button class="mini" @click="ui.exportOpen = false">關閉 ✕</button></div>
+    <div class="row" style="margin:0"><b style="flex:1" x-text="ui.exportTarget === 'oc' ? '匯出 OneComme（わんコメ）範本' : ui.exportTarget === 'se' ? '匯出 StreamElements 自訂小工具（含通知框）' : '匯出 CSS（貼到 Streamlabs Chat Box → 自訂 HTML/CSS）'"></b><button class="mini" @click="ui.exportOpen = false">關閉 ✕</button></div>
     <div class="row" style="margin:8px 0 4px">
       <label>匯出到</label>
       <div class="seg">
         <button :class="{ on: ui.exportTarget === 'sl' }" @click="ui.exportTarget = 'sl'">Streamlabs</button>
+        <button :class="{ on: ui.exportTarget === 'se' }" @click="ui.exportTarget = 'se'; seRefresh()">StreamElements</button>
         <button :class="{ on: ui.exportTarget === 'oc' }" @click="ui.exportTarget = 'oc'">OneComme（わんコメ）</button>
       </div>
     </div>
+    <template x-if="ui.exportTarget === 'se'">
+      <div>
+        <p class="hint">StreamElements 的「自訂小工具」：聊天室樣式和這裡一模一樣，另外可以把<b>追隨、訂閱、小奇點、斗內、突襲、YouTube 會員、超級留言</b>顯示成聊天室裡的通知框（在「特殊框」分頁設定）。CSS 沒有字數限制。</p>
+        <div class="steps">
+          <span><b>1</b>StreamElements → My Overlays → 打開覆蓋</span><span><b>2</b>＋ → Static / Custom → Custom widget</span>
+          <span><b>3</b>左邊「Open Editor」</span><span><b>4</b>下面四段分別貼到 HTML / CSS / JS / FIELDS（整段取代）→ Done → 儲存</span>
+        </div>
+        <label class="hint" style="display:flex; align-items:center; gap:6px; margin:6px 0; cursor:pointer" x-show="s.avatar.enabled">
+          <input type="checkbox" x-model="ui.ocUserAv" @change="seRefresh()">頭像改用觀眾自己的頭像（拿得到時才換，例如 YouTube；Twitch 沒有提供）</label>
+        <label class="hint" style="display:flex; align-items:center; gap:6px; margin:6px 0; cursor:pointer">
+          <input type="checkbox" x-model="ui.seHideCmd" @change="seRefresh()">不顯示 ! 開頭的指令訊息</label>
+        <template x-for="k in [['html','HTML'],['css','CSS'],['js','JS'],['fields','FIELDS']]" :key="k[0]">
+          <div>
+            <div class="row" style="margin:8px 0 4px"><b style="flex:1" x-text="k[1] + ' 分頁'"></b>
+              <span class="hint" style="margin:0 8px 0 0" x-text="seOut[k[0]].length.toLocaleString() + ' 字'"></span>
+              <button class="btn" @click="seCopy(k[0])" x-text="ui.seCopied === k[0] ? '已複製 ✓' : '複製 ' + k[1]"></button></div>
+            <textarea readonly :data-se="k[0]" x-text="seOut[k[0]]" :style="'height:' + (k[0] === 'html' ? '6vh' : '12vh')"></textarea>
+          </div>
+        </template>
+        <div class="row" style="justify-content:flex-end; margin-top:8px"><button class="btn" @click="seDownload()">四段一起下載（.zip）</button></div>
+        <p class="hint">FIELDS 裡是測試按鈕：在 StreamElements 編輯畫面左邊會出現「測試：訂閱」等按鈕，按下去就能看通知框的樣子。DATA 分頁不用改。改了樣式只要重貼 CSS；改了通知文字、特殊框的名字 / 詞語則要重貼 JS。</p>
+        <p class="warn">StreamElements 小工具的網址同樣含有你的帳號金鑰，不要分享給別人。</p>
+      </div>
+    </template>
     <div x-show="ui.exportTarget === 'oc'">
       <p class="hint">わんコメ是免費的留言軟體，YouTube 表情、會員表情、觀眾頭像都能正常顯示。下載的 zip 是一個わんコメ範本，樣式和這裡做的一模一樣（CSS 沒有字數限制，Base64 圖片不會被截斷）。</p>
       <div class="steps">
@@ -2022,7 +2068,7 @@
       </div>
       <p class="hint">在わんコメ外直接打開 index.html 會顯示「收不到留言」，這是正常的；網址後面加 <code>?demo=1</code> 可以看測試留言。</p>
     </div>
-    <div x-show="ui.exportTarget !== 'oc'">
+    <div x-show="ui.exportTarget === 'sl'">
     <div class="steps">
       <span><b>1</b>複製下面的 CSS</span><span><b>2</b>Streamlabs → Chat Box → 啟用自訂 HTML/CSS</span>
       <span><b>3</b>CSS 分頁全選刪除後貼上</span><span x-show="s.js.enabled"><b>4</b>JS 分頁同樣貼上</span><span><b x-text="s.js.enabled ? 5 : 4"></b>儲存設定</span>
@@ -2511,6 +2557,19 @@ function defaultState() {
     frames:    { bubble: makeFrame(), nameplate: makeFrame() },
     slots:     { bubble: makeGrid(), bubbleBase: makeGrid(), nameplate: makeGrid(), nameplateBase: makeGrid(), avatar: makeGrid() },   // *Base = 底圖裝飾（限制在框內）
     compress:  { maxSide: 400, format: 'webp', quality: 0.7 },   // 上傳圖片壓縮設定
+    // 通知框（StreamElements 版）：追隨、訂閱、小奇點…畫成聊天室裡的一則訊息；外觀用特殊框（身分代碼 alert-〇〇）設計
+    alerts: {
+      showMsg: true,   // 附上觀眾留的話（訂閱 / 小奇點 / 斗內 / 超級留言）
+      follow:    { on: true,  text: '追隨了！' },
+      sub:       { on: true,  text: '訂閱了！', resub: '已經訂閱 {amount} 個月！' },
+      gift:      { on: true,  text: '送給 {name} 一份訂閱！', bomb: '送出了 {amount} 份訂閱！' },
+      cheer:     { on: true,  text: '送出了 {amount} 小奇點！' },
+      tip:       { on: true,  text: '斗內了 {amount}！' },
+      raid:      { on: true,  text: '帶著 {amount} 位觀眾來突襲！' },
+      member:    { on: true,  text: '加入了會員！' },
+      superchat: { on: true,  text: '送出超級留言 {amount}！' },
+      ytsub:     { on: false, text: '訂閱了頻道！' },
+    },
     js:        { enabled: false },   // 啟用 JS 標記：身分造型 + 交替 / 輪流改用固定編號
     roles:     { list: [ makeRole('broadcaster', '主播', '#ff6bd6', '#2a1024'), makeRole('moderator', 'MOD', '#2ecc71', '#0f2a1c'), makeRole('subscriber', '訂閱者 / 會員', '#f1c40f', '#2a2410') ] },
     t3d:       { enabled: false, perspective: 1200, rx: 0, ry: 0, rz: 0, originX: 'center', originY: 250 },   // originY：旋轉中心距離聊天室「底部」幾 px
@@ -4535,9 +4594,10 @@ function ocAvatarRules(css) {
 function ocExtraCSS(s, css, userAvatar) {
   const A = s.avatar;
   let x = `
-/* ===== OneComme（わんコメ）頁面基本設定 ===== */
+/* ===== 頁面基本設定（OneComme / StreamElements 版） ===== */
 html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; }
-#log > div .cg-paid { font-weight: 700; margin-right: .4em; }`;
+#log > div .cg-paid { font-weight: 700; margin-right: .4em; }
+#log > div .cg-alert-msg { opacity: .85; font-size: .92em; }`;
   if (userAvatar && A.enabled) {
     x += `
 /* 觀眾頭像：和設定的頭像同一個位置（規則從頭像複製過來），放在頭像裝飾的下面 */
@@ -4706,6 +4766,224 @@ function makeZip(files) {   // files: [{ name, data: string | Uint8Array }]
   return new Blob([...parts, ...cen, new Uint8Array(e.buffer)], { type: 'application/zip' });
 }
 const ocFolder = v => (String(v || '').toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '') || 'claude-chat').slice(0, 40);
+
+/* ======================================================================
+ * StreamElements 版（自訂小工具 Custom widget）
+ *   HTML / CSS / JS / FIELDS 四個分頁。JS 收 onEventReceived：
+ *   聊天訊息畫成和 Streamlabs 相同的結構；通知（追隨、訂閱、小奇點…）畫成一則「通知訊息」，
+ *   徽章欄放一個看不見的 alert-〇〇-icon，特殊框就能用身分代碼 alert-〇〇 換造型。
+ * ==================================================================== */
+const ALERT_TYPES = [
+  ['follow', '追隨', 'Twitch', ['text']],
+  ['sub', '訂閱 / 續訂', 'Twitch', ['text', 'resub']],
+  ['gift', '贈送訂閱', 'Twitch', ['text', 'bomb']],
+  ['cheer', '小奇點', 'Twitch', ['text']],
+  ['tip', '斗內', '全平台', ['text']],
+  ['raid', '突襲', 'Twitch', ['text']],
+  ['member', '加入會員', 'YouTube', ['text']],
+  ['superchat', '超級留言', 'YouTube', ['text']],
+  ['ytsub', '訂閱頻道', 'YouTube', ['text']],
+];
+const ALERT_TEXT_LABEL = { text: '文字', resub: '續訂（第 2 個月起）', bomb: '一次送很多份' };
+const ALERT_COLORS = { follow: ['#7ee0a1', '#10261a'], sub: ['#b98cff', '#1d1230'], gift: ['#ff8fd0', '#2a1024'], cheer: ['#c9a6ff', '#1b1230'],
+  tip: ['#4dd0e1', '#0e2228'], raid: ['#ff9f43', '#2a1a0c'], member: ['#2ecc71', '#0f2a1c'], superchat: ['#ffd166', '#2a2210'], ytsub: ['#ff5c5c', '#2a1010'] };
+const ALERT_SAMPLE = { follow: { name: 'new_follower' }, sub: { name: 'sub_fan', amount: 3, message: '一直都很喜歡！' },
+  gift: { name: 'lucky_one', sender: 'gift_king', amount: 5 }, cheer: { name: 'bits_lover', amount: 100, message: 'Cheer100 加油！' },
+  tip: { name: 'kind_donor', amount: '$5.00', message: '買杯咖啡' }, raid: { name: 'raider_ch', amount: 42 },
+  member: { name: 'yt_newmember' }, superchat: { name: 'sc_fan', amount: 'NT$150', message: '超喜歡這次的企劃' }, ytsub: { name: 'yt_subscriber' } };
+/* 通知文字：{name} {amount} {sender} {message}，沒有的就留空 */
+const alertText = (tpl, e) => String(tpl || '').replace(/\{(name|amount|sender|message|tier)\}/g, (_, k) => e[k] == null ? '' : String(e[k]));
+const seAlertCfg = s => {
+  const A = s.alerts || {}, o = { showMsg: !!A.showMsg };
+  ALERT_TYPES.forEach(([k, , , keys]) => { const a = A[k] || {}; o[k] = { on: !!a.on }; keys.forEach(t => { o[k][t] = String(a[t] || ''); }); });
+  return o;
+};
+const SE_SCRIPT = `/* Claude客製化Streamlabs聊天室・StreamElements 版 —— 聊天訊息與通知框畫成和 Streamlabs 相同的結構 */
+(function () {
+  var AL = /*SEALERT*/{};
+  var CFG = /*SECFG*/{};
+  var log = document.getElementById('log');
+  var MAX = 50, seq = 0, provider = '';
+  var BLANK = "data:image/gif;base64,R0lGODlhAQABAAAAACw=";
+  var PF = {
+    youtube: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3C!--youtube--%3E%3Crect x='1' y='4' width='22' height='16' rx='5' fill='%23ff0000'/%3E%3Cpath d='M10 8.5v7l6-3.5z' fill='%23fff'/%3E%3C/svg%3E",
+    twitch: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3C!--twitch--%3E%3Cpath d='M4 2 2.5 6v14h5v3h3l3-3h4l4.5-4.5V2z' fill='%239146ff'/%3E%3Cpath d='M10 7h2v6h-2zm5 0h2v6h-2z' fill='%23fff'/%3E%3C/svg%3E"
+  };
+  function okUrl(u) { return /^(https?:|data:image\\/)/i.test(String(u || '')); }
+  function img(cls, src, alt) { var i = document.createElement('img'); if (cls) i.className = cls; i.src = src; if (alt) i.alt = alt; return i; }
+  function hiddenBadge(k) { var h = img('badge ' + k + '-icon', BLANK, ''); h.style.display = 'none'; return h; }
+  // HTML 內容只留文字和圖片（表情）
+  function fill(dst, html) {
+    var t = document.createElement('template');
+    t.innerHTML = String(html == null ? '' : html);
+    (function walk(src, out) {
+      [].forEach.call(src.childNodes, function (n) {
+        if (n.nodeType === 3) out.appendChild(document.createTextNode(n.nodeValue));
+        else if (n.nodeType === 1 && n.tagName === 'IMG') {
+          var u = n.getAttribute('src') || '';
+          if (!okUrl(u)) return;
+          var sp = document.createElement('span'); sp.className = 'emote';
+          sp.appendChild(img('', u, n.getAttribute('alt') || n.getAttribute('title') || ''));
+          out.appendChild(sp);
+        } else if (n.nodeType === 1 && !/^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE)$/.test(n.tagName)) walk(n, out);
+      });
+    })(t.content, dst);
+  }
+  // 純文字 + 表情清單（Twitch 的 start / end 位置）→ 文字和圖片
+  function fillEmotes(dst, text, emotes) {
+    text = String(text || '');
+    var list = (emotes || []).filter(function (e) { return e && e.urls && e.start != null && e.end != null; })
+      .sort(function (a, b) { return a.start - b.start; });
+    var chars = Array.from(text), pos = 0;
+    list.forEach(function (e) {
+      if (e.start < pos) return;
+      dst.appendChild(document.createTextNode(chars.slice(pos, e.start).join('')));
+      var u = e.urls[4] || e.urls[2] || e.urls[1];
+      if (okUrl(u)) { var sp = document.createElement('span'); sp.className = 'emote'; sp.appendChild(img('', u, e.name || '')); dst.appendChild(sp); }
+      pos = e.end + 1;
+    });
+    dst.appendChild(document.createTextNode(chars.slice(pos).join('')));
+  }
+  function trim() {
+    while (log.children.length > MAX) log.removeChild(log.firstElementChild);
+  }
+  function makeRow(name, id, svc) {
+    var row = document.createElement('div');
+    row.setAttribute('data-from', name);
+    row.setAttribute('data-id', id);
+    var meta = document.createElement('span'); meta.className = 'meta';
+    var bs = document.createElement('span'); bs.className = 'badges';
+    if (PF[svc]) bs.appendChild(img('badge platform-icon', PF[svc], svc));
+    var nm = document.createElement('span'); nm.className = 'name'; nm.textContent = name;
+    meta.appendChild(bs); meta.appendChild(nm);
+    var msg = document.createElement('span'); msg.className = 'message';
+    row.appendChild(meta); row.appendChild(msg);
+    return { row: row, meta: meta, badges: bs, msg: msg };
+  }
+  function userAvatar(r, url) {
+    if (!CFG.av || !okUrl(url)) return;
+    r.row.setAttribute('data-uav', '1');
+    r.row.style.setProperty('--cg-av-off', 'none');
+    var u = document.createElement('i'); u.className = 'cg-uav'; u.appendChild(img('', url, ''));
+    r.row.insertBefore(u, r.row.firstChild);
+  }
+  // ---- 聊天訊息 ----
+  function onMessage(ev) {
+    var d = ev.data || {}, ad = d.authorDetails || {}, sn = d.snippet || {};
+    var svc = String(ev.service || (d.authorDetails ? 'youtube' : provider || 'twitch')).toLowerCase();
+    var name = String(d.displayName || d.nick || ad.displayName || '');
+    var text = d.text != null ? d.text : (sn.displayMessage || '');
+    if (CFG.hideCmd && /^!/.test(String(text))) return;
+    var r = makeRow(name, String(d.msgId || ('m' + (++seq))), svc);
+    r.row.setAttribute('data-msgid', String(d.msgId || ''));
+    r.row.setAttribute('data-userid', String(d.userId || ad.channelId || ''));
+    if (d.displayColor && /^#[0-9a-f]{3,8}$/i.test(d.displayColor)) r.meta.style.color = d.displayColor;
+    var have = {};
+    (d.badges || []).forEach(function (b) {
+      if (!b || !okUrl(b.url)) return;
+      var k = String(b.type || 'badge').replace(/[^\\w-]/g, '') || 'badge';
+      have[k] = 1; r.badges.appendChild(img('badge ' + k + '-icon', b.url, b.description || ''));
+    });
+    [['isChatOwner', 'broadcaster'], ['isChatModerator', 'moderator'], ['isChatSponsor', 'subscriber'], ['isVerified', 'verified']].forEach(function (p) {
+      if (ad[p[0]] && !have[p[1]]) r.badges.appendChild(hiddenBadge(p[1]));
+    });
+    if (ev.renderedText) fill(r.msg, ev.renderedText); else fillEmotes(r.msg, text, d.emotes);
+    if (d.isAction) r.row.setAttribute('data-action', '1');
+    userAvatar(r, d.avatar || ad.profileImageUrl);
+    log.appendChild(r.row); trim();
+  }
+  // ---- 通知 ----
+  function tpl(t, e) {
+    return String(t || '').replace(/\\{(name|amount|sender|message|tier)\\}/g, function (_, k) { return e[k] == null ? '' : String(e[k]); });
+  }
+  function alertOf(listener, e) {
+    var yt = provider === 'youtube';
+    switch (listener) {
+      case 'follower-latest': return ['follow', AL.follow.text];
+      case 'subscriber-latest':
+        if (yt) return ['ytsub', AL.ytsub.text];
+        if (e.bulkGifted) return ['gift', AL.gift.bomb];
+        if (e.isCommunityGift) return null;                       // 一次送很多份時，每一份不另外顯示
+        if (e.gifted) return ['gift', AL.gift.text];
+        return ['sub', (+e.amount || 1) > 1 ? AL.sub.resub : AL.sub.text];
+      case 'cheer-latest': return ['cheer', AL.cheer.text];
+      case 'tip-latest': return ['tip', AL.tip.text];
+      case 'raid-latest': return ['raid', AL.raid.text];
+      case 'sponsor-latest': return ['member', AL.member.text];
+      case 'superchat-latest': return ['superchat', AL.superchat.text];
+    }
+    return null;
+  }
+  function onAlert(listener, e) {
+    var a = alertOf(listener, e || {});
+    if (!a || !AL[a[0]] || !AL[a[0]].on) return;
+    e = e || {};
+    if (a[0] === 'tip' && window.__cgCur && typeof e.amount === 'number') e = Object.assign({}, e, { amount: window.__cgCur + e.amount });
+    var r = makeRow(String((a[0] === 'gift' ? e.sender || e.name : e.name || e.sender) || ''), 'alert-' + (++seq), provider);
+    r.row.setAttribute('data-alert', a[0]);
+    r.row.classList.add('cg-alert');
+    r.badges.appendChild(hiddenBadge('alert-' + a[0]));
+    r.msg.appendChild(document.createTextNode(tpl(a[1], e)));
+    if (AL.showMsg && e.message && a[0] !== 'gift') {
+      var m = document.createElement('span'); m.className = 'cg-alert-msg';
+      fill(m, String(e.message).replace(/[<>&]/g, function (c) { return { '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c]; }));
+      r.msg.appendChild(document.createElement('br')); r.msg.appendChild(m);
+    }
+    log.appendChild(r.row); trim();
+  }
+  // ---- 欄位裡的測試按鈕 ----
+  var TEST = {
+    testMessage: ['message', { service: 'twitch', renderedText: '大家晚安～ 這是測試訊息', data: { displayName: 'test_viewer', nick: 'test_viewer', text: '大家晚安～ 這是測試訊息', badges: [], msgId: '', userId: '1' } }],
+    testFollow: ['follower-latest', { name: 'new_follower' }],
+    testSub: ['subscriber-latest', { name: 'sub_fan', amount: 3, message: '一直都很喜歡！' }],
+    testGift: ['subscriber-latest', { name: 'gift_king', sender: 'gift_king', amount: 5, bulkGifted: true }],
+    testCheer: ['cheer-latest', { name: 'bits_lover', amount: 100, message: '加油！' }],
+    testTip: ['tip-latest', { name: 'kind_donor', amount: 5, message: '買杯咖啡' }],
+    testRaid: ['raid-latest', { name: 'raider_ch', amount: 42 }],
+    testMember: ['sponsor-latest', { name: 'yt_newmember' }],
+    testSuperchat: ['superchat-latest', { name: 'sc_fan', amount: 'NT$150', message: '超喜歡這次的企劃' }]
+  };
+  window.addEventListener('onWidgetLoad', function (obj) {
+    var det = obj.detail || {};
+    try { if (det.currency && det.currency.symbol) window.__cgCur = det.currency.symbol; } catch (e) {}
+    var ch = det.channel || {};
+    if (ch.provider) provider = String(ch.provider).toLowerCase();
+    else if (ch.id && window.fetch) fetch('https://api.streamelements.com/kappa/v2/channels/' + encodeURIComponent(ch.id) + '/')
+      .then(function (r) { return r.json(); }).then(function (p) { if (p && p.provider) provider = String(p.provider).toLowerCase(); }).catch(function () {});
+  });
+  window.addEventListener('onEventReceived', function (obj) {
+    var det = obj.detail || {}, L = det.listener, ev = det.event || {};
+    if (L === 'widget-button' || ev.listener === 'widget-button') {
+      var t = TEST[ev.field];
+      if (t) {
+        var copy = JSON.parse(JSON.stringify(t[1]));
+        if (t[0] === 'message') { copy.data.msgId = 'test' + Date.now(); onMessage(copy); } else onAlert(t[0], copy);
+      }
+      return;
+    }
+    if (L === 'message') return onMessage(ev);
+    if (L === 'delete-message') {
+      [].slice.call(log.children).forEach(function (r) { if (r.getAttribute('data-msgid') === String(ev.msgId)) log.removeChild(r); });
+      return;
+    }
+    if (L === 'delete-messages') {
+      [].slice.call(log.children).forEach(function (r) { if (r.getAttribute('data-userid') === String(ev.userId)) log.removeChild(r); });
+      return;
+    }
+    if (/-latest$/.test(L || '')) onAlert(L, ev);
+  });
+})();`;
+const SE_FIELDS = JSON.stringify({
+  testMessage: { type: 'button', label: '測試：聊天訊息', value: '' },
+  testFollow: { type: 'button', label: '測試：追隨', value: '' },
+  testSub: { type: 'button', label: '測試：訂閱', value: '' },
+  testGift: { type: 'button', label: '測試：贈送訂閱', value: '' },
+  testCheer: { type: 'button', label: '測試：小奇點', value: '' },
+  testTip: { type: 'button', label: '測試：斗內', value: '' },
+  testRaid: { type: 'button', label: '測試：突襲', value: '' },
+  testMember: { type: 'button', label: '測試：YouTube 會員', value: '' },
+  testSuperchat: { type: 'button', label: '測試：超級留言', value: '' },
+}, null, 2);
 const YT_LIST_URL = 'https://gist.githubusercontent.com/ZonianMidian/fc833761e7d31a3e64cd0ff288d61067/raw/ad5b3332ecb837ae77205f8d9062d918d52a9ece/youtube_emojis.json';
 /* 自訂 YouTube 表情（頻道會員表情等）：一行一個「:代碼: 圖片網址」→ { 代碼: 網址 }（只收 https 網址） */
 const ytCustomMap = txt => { const m = {}; String(txt || '').split(/\n+/).forEach(l => { const r = /^\s*:?([\w-]+):?\s+(https:\/\/\S+)\s*$/.exec(l); if (r) m[r[1].toLowerCase()] = r[2]; }); return m; };
@@ -4975,12 +5253,13 @@ const MOCK_POOL = [
 function app() {
   return {
     s: defaultState(),
-    ui: { tab: 'quick', wiz: 0, sdSide: 'left', themeCat: '全部', themeId: '', pvSize: 'fill', pvZoom: 100, pvW: 1920, pvH: 1080, pvBox: { w: 800, h: 600 }, history: [], canUndo: false, canRedo: false, embedSettings: true, ask: { open: false, text: '', okLabel: '確定', res: null }, roleFold: {}, previewBg: 'checker', previewBgImg: '', helpOpen: false, welcomeDone: false, saveState: '', styleSet: 'A', minify: true, exportOpen: false, copied: false, slotTarget: 'bubble', cell: 'tl', replay: 0, grid3d: true, toast: null, ytCount: null, exportTarget: 'sl', ocName: 'Claude聊天室', ocFolder: 'claude-chat', ocUserAv: true, urlDlg: { open: false, value: '', err: '', note: '', busy: false, canForce: false } },
+    ui: { tab: 'quick', wiz: 0, sdSide: 'left', themeCat: '全部', themeId: '', pvSize: 'fill', pvZoom: 100, pvW: 1920, pvH: 1080, pvBox: { w: 800, h: 600 }, history: [], canUndo: false, canRedo: false, embedSettings: true, ask: { open: false, text: '', okLabel: '確定', res: null }, roleFold: {}, previewBg: 'checker', previewBgImg: '', helpOpen: false, welcomeDone: false, saveState: '', styleSet: 'A', minify: true, exportOpen: false, copied: false, slotTarget: 'bubble', cell: 'tl', replay: 0, grid3d: true, toast: null, ytCount: null, seCopied: '', seHideCmd: false, exportTarget: 'sl', ocName: 'Claude聊天室', ocFolder: 'claude-chat', ocUserAv: true, urlDlg: { open: false, value: '', err: '', note: '', busy: false, canForce: false } },
     authorGif: window.CG_AUTHOR_GIF || '',
     exportText: '',
     exportJS: '',
     cssBytes: 0,
     cssChars: 0,
+    seOut: { html: '', css: '', js: '', fields: '' },
     stats: { dataChars: 0, extCount: 0, items: [] },
     B64_LIMIT,
     seq: 0,
@@ -5334,7 +5613,7 @@ function app() {
         this.toast('已自動偵測切割線與延伸範圍，請看示意圖微調');
       } catch (e) { this.toast('這張圖無法自動偵測（網址圖片可能被跨網域限制），請手動調整', true); }
     },
-    THEMES, WIZ_STEPS, WIZ_PICS, YT_LIST_URL,
+    THEMES, WIZ_STEPS, WIZ_PICS, YT_LIST_URL, ALERT_TYPES, ALERT_TEXT_LABEL,
     themeCards: [],   // init 時算好：{ t, mini（小預覽 HTML）, cats（分類） }
     get themeChips() {
       const all = ['全部', '一左一右', '靠左', '靠右', '置中', '橫式', '有頭像', 'A/B 交替', '持續動畫'];
@@ -5518,7 +5797,8 @@ function app() {
     msgHtml(m) {
       const esc = x => String(x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
       const em = `<span class="emote" style="background-image: url(${MOCK_EMOTE});"><img src="${MOCK_EMOTE}"></span>`;
-      return esc(m.text || '') + (m.text && m.emotes ? ' ' : '') + em.repeat(m.emotes || 0);
+      return esc(m.text || '') + (m.text && m.emotes ? ' ' : '') + em.repeat(m.emotes || 0)
+        + (m.sub ? '<br><span class="cg-alert-msg">' + esc(m.sub) + '</span>' : '');
     },
     addMsg() {
       const tpl = MOCK_POOL[this.mockSeq % MOCK_POOL.length];
@@ -5779,6 +6059,7 @@ function app() {
         .replace('/*MATCH*/[]', JSON.stringify(roleMatchList(this.s.roles.list)))
         .replace('/*SD*/[]', JSON.stringify(sdEls(this.s)))
         .replace('/*YT*/{}', JSON.stringify(ytCfg(this.s)).replace(/</g, '\\u003c'));
+      if (this.ui.exportTarget === 'se') this.seRefresh();
       this.ui.exportOpen = true;
     },
     /* 複製：有些環境（例如被嵌在別的網頁 / 預覽框裡）會封鎖 Clipboard API → 依序退回
@@ -5810,6 +6091,74 @@ function app() {
         .replace('/*MATCH*/[]', JSON.stringify(roleMatchList(this.s.roles.list)))
         .replace('/*SD*/[]', JSON.stringify(sdEls(this.s)))
         .replace('/*YT*/{}', '{"on":false}');   // わんコメ的 YouTube 表情本來就是圖片，不需要轉換
+    },
+    /* StreamElements 自訂小工具：四個分頁的內容 */
+    seParts() {
+      const userAv = !!(this.ui.ocUserAv && this.s.avatar.enabled);
+      const css = buildCSS(this.s, undefined, { oc: true, userAvatar: userAv });
+      const full = css + '\n' + ocExtraCSS(this.s, css, userAv);
+      const head = `/* Claude客製化Streamlabs聊天室 ${window.CG_VERSION || ''} by Anmianatwork —— StreamElements 版 */\n`;
+      const marker = CG_MARKER_JS.replace('/*MAXC*/0', String(Math.max(0, +this.s.layout.maxChars || 0)))
+        .replace('/*NMAXC*/0', String(Math.max(0, +this.s.layout.nameMaxChars || 0)))
+        .replace('/*MATCH*/[]', JSON.stringify(roleMatchList(this.s.roles.list)))
+        .replace('/*SD*/[]', JSON.stringify(sdEls(this.s)))
+        .replace('/*YT*/{}', JSON.stringify(ytCfg({ ...this.s, js: { enabled: true } })).replace(/</g, '\\u003c'));
+      const se = SE_SCRIPT.replace('/*SEALERT*/{}', JSON.stringify(seAlertCfg(this.s)).replace(/</g, '\\u003c'))
+        .replace('/*SECFG*/{}', JSON.stringify({ av: userAv, hideCmd: !!this.ui.seHideCmd }));
+      return {
+        html: '<!-- Claude客製化Streamlabs聊天室・StreamElements 版 -->\n<div id="log" class="sl__chat__layout"></div>',
+        css: head + (this.ui.minify ? minifyCSS(full) : full),
+        js: se + '\n\n' + marker,
+        fields: SE_FIELDS,
+      };
+    },
+    seRefresh() { this.seOut = this.seParts(); },
+    async seCopy(k) {
+      this.seRefresh();
+      if (!(await this.copyText(this.seOut[k], document.querySelector(`textarea[data-se="${k}"]`)))) return;
+      this.ui.seCopied = k; setTimeout(() => { if (this.ui.seCopied === k) this.ui.seCopied = ''; }, 1500);
+    },
+    seDownload() {
+      const p = this.seParts();
+      const files = [
+        { name: 'streamelements/', data: new Uint8Array(0) },
+        { name: 'streamelements/1_HTML.html', data: p.html },
+        { name: 'streamelements/2_CSS.css', data: p.css },
+        { name: 'streamelements/3_JS.js', data: p.js },
+        { name: 'streamelements/4_FIELDS.json', data: p.fields },
+        { name: 'streamelements/說明.txt', data: 'StreamElements → 我的覆蓋（My Overlays）→ 新增或打開一個覆蓋 → ＋ → 靜態 / 自訂（Static / Custom）→ 自訂小工具（Custom widget）→ 開啟編輯器（Open Editor）。\n把 1～4 的檔案內容分別整段貼到 HTML / CSS / JS / FIELDS 分頁（原本的內容全部刪掉），按「完成」並儲存。\nDATA 分頁不用改。小工具的大小拉成和生成器的預覽一樣。\n' },
+      ];
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(makeZip(files));
+      a.download = 'streamelements-chat.zip'; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    },
+    /* 通知框：一鍵建立特殊框（身分代碼 alert-〇〇，放在清單最上面＝最優先） */
+    addAlertRoles() {
+      const have = new Set(this.s.roles.list.map(r => r.key));
+      let n = 0;
+      [...ALERT_TYPES].reverse().forEach(([k, label]) => {
+        if (!this.s.alerts[k].on || have.has('alert-' + k)) return;
+        const [border, bg] = ALERT_COLORS[k];
+        const r = makeRole('alert-' + k, '通知：' + label, border, bg);
+        r.useName = true; r.nameColor = border;
+        this.s.roles.list.unshift(r); n++;
+      });
+      this.s.js.enabled = true;
+      this.toast(n ? `已建立 ${n} 個通知框樣式（特殊框最上面），可以各自改顏色、形狀、裝飾` : '開啟的通知都已經有特殊框了');
+    },
+    previewAlerts() {
+      const blank = 'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
+      ALERT_TYPES.filter(([k]) => this.s.alerts[k].on).forEach(([k]) => {
+        const e = ALERT_SAMPLE[k], a = this.s.alerts[k];
+        let t = a.text;
+        if (k === 'sub' && e.amount > 1) t = a.resub;
+        if (k === 'gift') t = a.bomb;
+        const msg = this.s.alerts.showMsg && e.message && k !== 'gift' ? e.message : '';
+        this.mock.push({ name: k === 'gift' ? e.sender : e.name, color: '', badges: [{ cls: 'alert-' + k + '-icon', src: blank, hide: true }],
+                         text: alertText(t, e), sub: msg, alert: k, id: ++this.mockSeq });
+      });
+      this.toast('已在預覽加上通知（按「重播」會清掉）');
     },
     downloadOneComme() {
       const userAv = !!(this.ui.ocUserAv && this.s.avatar.enabled);
