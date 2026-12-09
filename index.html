@@ -1506,10 +1506,47 @@
           <input type="range" min="0" max="400" step="2" x-model.number="s.alerts.height">
           <input type="number" class="num" min="0" max="1000" x-model.number="s.alerts.height"><span class="unit" x-text="s.alerts.height ? 'px' : '自動'"></span></div>
         <p class="hint">0 = 和一般訊息一樣。只影響通知框，聊天訊息不變。</p>
+        <div class="row"><label>通知框位置</label>
+          <div class="seg"><template x-for="o in [['follow','跟一般訊息'],['left','靠左'],['center','置中'],['right','靠右']]" :key="'ap' + o[0]">
+            <button :class="{ on: s.alerts.pos === o[0] }" @click="s.alerts.pos = o[0]" x-text="o[1]"></button></template></div></div>
+        <p class="hint" x-show="s.alerts.pos === 'center' && s.layout.flow === 'horizontal'">橫式排列時「置中」沒有作用（會靠左）。</p>
+        <div class="row"><label>通知框文字</label><input type="checkbox" x-model="s.alerts.font.on"><span class="hint" style="margin:0">勾選後通知用自己的字體、顏色、大小，和聊天訊息完全分開</span></div>
+        <div x-show="s.alerts.font.on" class="group-card" style="margin:4px 0 8px">
+          <div class="row"><label>字體</label><input type="text" x-model.lazy="s.alerts.font.family" list="cg-fonts"></div>
+          <div class="row"><label>顏色</label><input type="color" x-model="s.alerts.font.color"></div>
+          <div class="row"><label>大小</label>
+            <input type="range" min="10" max="64" x-model.number="s.alerts.font.size">
+            <input type="number" class="num" min="8" max="120" x-model.number="s.alerts.font.size"><span class="unit">px</span></div>
+          <div class="row"><label>粗細</label>
+            <div class="seg"><template x-for="o in [[400,'一般'],[700,'粗體'],[900,'特粗']]" :key="'aw' + o[0]">
+              <button :class="{ on: +s.alerts.font.weight === o[0] }" @click="s.alerts.font.weight = o[0]" x-text="o[1]"></button></template></div></div>
+          <div class="row"><label>文字對齊</label>
+            <div class="seg"><template x-for="o in [['left','靠左'],['center','置中'],['right','靠右']]" :key="'aa' + o[0]">
+              <button :class="{ on: s.alerts.font.align === o[0] }" @click="s.alerts.font.align = o[0]" x-text="o[1]"></button></template></div></div>
+          <div class="row"><label>描邊</label>
+            <input type="color" x-model="s.alerts.font.fx.strokeColor">
+            <input type="range" min="0" max="6" step="0.5" x-model.number="s.alerts.font.fx.stroke">
+            <span class="unit" x-text="s.alerts.font.fx.stroke + 'px'"></span></div>
+          <div class="row"><label>陰影/發光</label>
+            <input type="color" x-model="s.alerts.font.fx.shadowColor">
+            <input type="range" min="0" max="20" x-model.number="s.alerts.font.fx.shadow">
+            <span class="unit" x-text="'模糊 ' + s.alerts.font.fx.shadow"></span></div>
+          <div class="row" x-show="s.alerts.font.fx.shadow > 0"><label></label>
+            <span class="unit">X</span><input type="number" class="num" min="-10" max="10" x-model.number="s.alerts.font.fx.sx">
+            <span class="unit">Y</span><input type="number" class="num" min="-10" max="10" x-model.number="s.alerts.font.fx.sy">
+            <span class="unit">濃度</span><input type="number" class="num" min="0" max="100" x-model.number="s.alerts.font.fx.shadowAlpha"><span class="unit">%</span></div>
+          <div class="row" x-show="s.alerts.showName"><label>名字也分開</label><input type="checkbox" x-model="s.alerts.font.nameOn"></div>
+          <div class="row" x-show="s.alerts.showName && s.alerts.font.nameOn"><label>名字顏色 / 大小</label>
+            <input type="color" x-model="s.alerts.font.nameColor">
+            <input type="number" class="num" min="8" max="80" x-model.number="s.alerts.font.nameSize"><span class="unit">px</span></div>
+          <p class="hint">字體可以用「字體」分頁加入的 ZeoSeven 字體（輸入框會列出來）。特殊框的「專屬名稱色」會被這裡的設定蓋過。</p>
+        </div>
         <div class="row" style="flex-wrap:wrap; gap:6px">
           <button class="mini" @click="addAlertRoles()">＋ 一鍵建立通知框樣式（特殊框）</button>
           <button class="mini" @click="previewAlerts()">在預覽顯示通知</button>
+          <button class="mini" @click="alertDeco()">✦ 編輯通知框的裝飾格</button>
         </div>
+        <p class="hint">「通知框的裝飾格」是所有通知共用的一套（特殊框代碼 <code>alert</code>）。想讓某一種通知（例如訂閱）有自己的裝飾，到下面那個通知的特殊框勾「獨立裝飾格」。</p>
       </details>
 
       <template x-if="s.js.enabled">
@@ -2586,6 +2623,10 @@ function defaultState() {
     alerts: {
       showName: true,  // 通知要不要顯示名稱框（關掉時，文字沒寫 {name} 就自動在前面加上名字）
       width: 0, maxWidth: 0, height: 0,   // 通知框自己的寬 / 最大寬 / 最小高（0 = 跟一般訊息一樣）
+      pos: 'follow',   // 位置：follow 跟一般訊息一樣 / left 靠左 / center 置中 / right 靠右
+      // 通知框自己的文字（on 關閉時跟一般訊息一樣）
+      font: { on: false, family: 'sans-serif', color: '#ffffff', size: 16, weight: 700, align: 'left', fx: makeTextFx(),
+              nameOn: false, nameColor: '#ffffff', nameSize: 15 },
       showMsg: true,   // 附上觀眾留的話（訂閱 / 小奇點 / 斗內 / 超級留言）
       follow:    { on: true,  text: '追隨了！' },
       sub:       { on: true,  text: '訂閱了！', resub: '已經訂閱 {amount} 個月！' },
@@ -3909,6 +3950,14 @@ ${parSel('even')} .name { color: ${ANP.nameColor} !important; }` : ''}`);
     }
   }
 
+  /* ---------- 通知框位置（只有 StreamElements 版與預覽：opts.alerts）---------- */
+  if (opts.alerts && s.alerts && s.alerts.pos && s.alerts.pos !== 'follow') {
+    const AP = s.alerts.pos;
+    out.push(`/* ===== 通知框：${{ left: '靠左', center: '置中', right: '靠右' }[AP] || AP} ===== */`);
+    sideBlock(['#log > div.cg-alert'], AP === 'right' ? 'right' : 'left', baseAvatar, '#8a8a8a');
+    if (AP === 'center' && vertical) out.push(`#log > div.cg-alert { align-self: center !important; justify-content: center !important; }`);
+  }
+
   /* ---------- 身分造型（需要 JS 標記）----------
    *   #log > div[data-roles~="moderator"][data-platform="youtube"]
    *   清單越上面優先 → 反過來輸出，讓上面的排在後面（同權重時後面的贏） */
@@ -4950,7 +4999,8 @@ const SE_SCRIPT = `/* Claude客製化Streamlabs聊天室・StreamElements 版 �
     var r = makeRow(String((a[0] === 'gift' ? e.sender || e.name : e.name || e.sender) || ''), 'alert-' + (++seq), provider);
     r.row.setAttribute('data-alert', a[0]);
     r.row.classList.add('cg-alert');
-    r.badges.appendChild(hiddenBadge('alert-' + a[0]));
+    r.badges.appendChild(hiddenBadge('alert'));          // 所有通知共用：特殊框代碼 alert
+    r.badges.appendChild(hiddenBadge('alert-' + a[0]));  // 個別通知：alert-sub、alert-cheer…
     var who = a[0] === 'gift' ? (e.sender || e.name) : (e.name || e.sender);
     var line = tpl(a[1], e);
     if (!AL.showName && !/\{(name|sender)\}/.test(a[1] || '') && who) line = who + ' ' + line;   // 不顯示名稱框時，把名字放進文字
@@ -5028,6 +5078,16 @@ function alertCSS(s) {
   if (+A.height) sz.push(`min-height: ${+A.height}px !important;`);
   if (sz.length) out.push(`${tgt} { ${sz.join(' ')} }`);
   if (!A.showName) out.push(`#log > div.cg-alert .meta { display: none !important; }`);
+  const T = A.font;
+  if (T && T.on) {
+    const fx = [];
+    if (+T.fx.stroke > 0) fx.push(`-webkit-text-stroke: ${+T.fx.stroke}px ${T.fx.strokeColor};`, 'paint-order: stroke fill;');
+    if (+T.fx.shadow > 0 || +T.fx.sx || +T.fx.sy) fx.push(`text-shadow: ${+T.fx.sx || 0}px ${+T.fx.sy || 0}px ${+T.fx.shadow || 0}px ${hexA(T.fx.shadowColor, T.fx.shadowAlpha ?? 70)};`);
+    out.push(`#log > div.cg-alert { text-align: ${T.align} !important; }
+#log > div.cg-alert .message { font-family: ${T.family} !important; font-size: ${+T.size || 16}px !important; font-weight: ${+T.weight || 400} !important; color: ${T.color} !important; text-align: ${T.align} !important;${fx.length ? ' ' + fx.join(' ') : ' -webkit-text-stroke: 0; text-shadow: none;'} }
+#log > div.cg-alert .message .cg-alert-msg { color: inherit; }`);
+    if (T.nameOn) out.push(`#log > div.cg-alert .name { color: ${T.nameColor} !important; font-size: ${+T.nameSize || 15}px !important; }`);
+  }
   return out.length ? `\n/* ===== 通知框 ===== */\n${out.join('\n')}\n` : '';
 }
 const YT_LIST_URL = 'https://gist.githubusercontent.com/ZonianMidian/fc833761e7d31a3e64cd0ff288d61067/raw/ad5b3332ecb837ae77205f8d9062d918d52a9ece/youtube_emojis.json';
@@ -5962,7 +6022,7 @@ function app() {
       };
       Alpine.effect(() => {
         const info = {};
-        try { buildCSS(this.s, info, { preview: true }); }
+        try { buildCSS(this.s, info, { preview: true, alerts: true }); }
         catch (e) { console.error(e); touchAll(this.s); onErr('產生 CSS 失敗：' + e.message); return; }   // 某個設定值異常時，預覽維持上一版
         const head = info.headCSS, body = info.bodyCSS + alertCSS(this.s);
         // 工具列顯示的是「匯出後」的字數（精簡模式會先精簡）；圖片段只在變動時重新計算
@@ -6163,7 +6223,7 @@ function app() {
     /* StreamElements 自訂小工具：四個分頁的內容 */
     seParts() {
       const userAv = !!(this.ui.ocUserAv && this.s.avatar.enabled);
-      const css = buildCSS(this.s, undefined, { oc: true, userAvatar: userAv });
+      const css = buildCSS(this.s, undefined, { oc: true, userAvatar: userAv, alerts: true });
       const full = css + '\n' + ocExtraCSS(this.s, css, userAv) + alertCSS(this.s);
       const head = `/* Claude客製化Streamlabs聊天室 ${window.CG_VERSION || ''} by Anmianatwork —— StreamElements 版 */\n`;
       const marker = CG_MARKER_JS.replace('/*MAXC*/0', String(Math.max(0, +this.s.layout.maxChars || 0)))
@@ -6216,6 +6276,21 @@ function app() {
       this.s.js.enabled = true;
       this.toast(n ? `已建立 ${n} 個通知框樣式（特殊框最上面），可以各自改顏色、形狀、裝飾` : '開啟的通知都已經有特殊框了');
     },
+    /* 通知框的裝飾格：用一個「所有通知共用」的特殊框（代碼 alert），放在個別通知的特殊框下面（個別的優先） */
+    alertDeco() {
+      const L = this.s.roles.list;
+      let r = L.find(x => x.key === 'alert' && (!x.match || x.match === 'badge'));
+      if (!r) {
+        r = makeRole('alert', '通知：全部（共用裝飾）', '#ffd166', '#2a2210');
+        let at = -1;
+        L.forEach((x, i) => { if (/^alert-/.test(x.key || '')) at = i; });
+        L.splice(at + 1, 0, r);
+      }
+      r.enabled = true;
+      this.s.js.enabled = true;
+      this.editRoleDeco(r);
+      this.toast('正在編輯「通知：全部」的裝飾格：所有通知共用；個別通知的特殊框也可以各自勾「獨立裝飾格」');
+    },
     previewAlerts() {
       const blank = 'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
       ALERT_TYPES.filter(([k]) => this.s.alerts[k].on).forEach(([k]) => {
@@ -6227,7 +6302,7 @@ function app() {
         const who = k === 'gift' ? e.sender : e.name;
         let line = alertText(t, e);
         if (!this.s.alerts.showName && !/\{(name|sender)\}/.test(t || '')) line = who + ' ' + line;
-        this.mock.push({ name: k === 'gift' ? e.sender : e.name, color: '', badges: [{ cls: 'alert-' + k + '-icon', src: blank, hide: true }],
+        this.mock.push({ name: k === 'gift' ? e.sender : e.name, color: '', badges: [{ cls: 'alert-icon', src: blank, hide: true }, { cls: 'alert-' + k + '-icon', src: blank, hide: true }],
                          text: line, sub: msg, alert: k, id: ++this.mockSeq });
       });
       this.toast('已在預覽加上通知（按「重播」會清掉）');
