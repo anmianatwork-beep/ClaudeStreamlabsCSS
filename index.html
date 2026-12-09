@@ -1510,13 +1510,35 @@
           <div class="seg"><template x-for="o in [['follow','跟一般訊息'],['left','靠左'],['center','置中'],['right','靠右']]" :key="'ap' + o[0]">
             <button :class="{ on: s.alerts.pos === o[0] }" @click="s.alerts.pos = o[0]" x-text="o[1]"></button></template></div></div>
         <p class="hint" x-show="s.alerts.pos === 'center' && s.layout.flow === 'horizontal'">橫式排列時「置中」沒有作用（會靠左）。</p>
+        <div class="row"><label>整體位移 X</label>
+          <input type="range" min="-300" max="300" x-model.number="s.alerts.x">
+          <input type="number" class="num" min="-2000" max="2000" x-model.number="s.alerts.x"><span class="unit">px</span></div>
+        <div class="row"><label>整體位移 Y</label>
+          <input type="range" min="-200" max="200" x-model.number="s.alerts.y">
+          <input type="number" class="num" min="-2000" max="2000" x-model.number="s.alerts.y"><span class="unit">px</span></div>
+        <p class="hint">整則通知（頭像、名稱框、對話框）一起移動，不影響其他訊息的位置。X 正值往右（靠右時自動鏡像）、Y 正值往下。</p>
+        <div class="row"><label>通知框錯位</label><input type="checkbox" x-model="s.alerts.stag.on"><span class="hint" style="margin:0">用自己的錯位排版（關閉時跟「版面 → 錯位排版」一樣）</span></div>
+        <div x-show="s.alerts.stag.on" class="group-card" style="margin:4px 0 8px">
+          <template x-for="r in [['a','x','頭像 X',-100,100],['a','y','頭像 Y',-100,100],['n','x','名稱框 X',-150,150],['n','y','名稱框 Y',-60,60],['b','x','對話框 X',-150,150],['b','y','對話框 Y',-60,60]]" :key="'ast' + r[0] + r[1]">
+            <div class="row" x-show="!(r[0] === 'n' && s.nameplate.inline)"><label x-text="r[2]"></label>
+              <input type="range" :min="r[3]" :max="r[4]" x-model.number="s.alerts.stag[r[0]][r[1]]">
+              <input type="number" class="num" :min="r[3]" :max="r[4]" x-model.number="s.alerts.stag[r[0]][r[1]]"><span class="unit">px</span></div>
+          </template>
+          <div class="row" style="gap:6px">
+            <button class="mini" @click="s.alerts.stag.a = { x: s.avatar.x || 0, y: s.avatar.y || 0 }; s.alerts.stag.n = { x: s.nameplate.x || 0, y: s.nameplate.y || 0 }; s.alerts.stag.b = { x: s.bubble.x || 0, y: s.bubble.y || 0 }">從一般訊息複製</button>
+            <button class="mini" @click="s.alerts.stag.a = { x: 0, y: 0 }; s.alerts.stag.n = { x: 0, y: 0 }; s.alerts.stag.b = { x: 0, y: 0 }">全部歸零</button></div>
+          <p class="hint">位置選「跟一般訊息」且是一左一右時，右側的通知會自動鏡像。</p>
+        </div>
+        <div class="row"><label>通知文字大小</label>
+          <input type="range" min="0" max="64" x-model.number="s.alerts.size">
+          <input type="number" class="num" min="0" max="120" x-model.number="s.alerts.size"><span class="unit" x-text="s.alerts.size ? 'px' : '同一般訊息'"></span></div>
+        <div class="row" x-show="s.alerts.showMsg"><label>觀眾留言大小</label>
+          <input type="range" min="50" max="150" step="2" x-model.number="s.alerts.msgSize">
+          <span class="unit" x-text="s.alerts.msgSize + '%（相對通知文字）'"></span></div>
         <div class="row"><label>通知框文字</label><input type="checkbox" x-model="s.alerts.font.on"><span class="hint" style="margin:0">勾選後通知用自己的字體、顏色、大小，和聊天訊息完全分開</span></div>
         <div x-show="s.alerts.font.on" class="group-card" style="margin:4px 0 8px">
           <div class="row"><label>字體</label><input type="text" x-model.lazy="s.alerts.font.family" list="cg-fonts"></div>
           <div class="row"><label>顏色</label><input type="color" x-model="s.alerts.font.color"></div>
-          <div class="row"><label>大小</label>
-            <input type="range" min="10" max="64" x-model.number="s.alerts.font.size">
-            <input type="number" class="num" min="8" max="120" x-model.number="s.alerts.font.size"><span class="unit">px</span></div>
           <div class="row"><label>粗細</label>
             <div class="seg"><template x-for="o in [[400,'一般'],[700,'粗體'],[900,'特粗']]" :key="'aw' + o[0]">
               <button :class="{ on: +s.alerts.font.weight === o[0] }" @click="s.alerts.font.weight = o[0]" x-text="o[1]"></button></template></div></div>
@@ -2624,6 +2646,9 @@ function defaultState() {
       showName: true,  // 通知要不要顯示名稱框（關掉時，文字沒寫 {name} 就自動在前面加上名字）
       width: 0, maxWidth: 0, height: 0,   // 通知框自己的寬 / 最大寬 / 最小高（0 = 跟一般訊息一樣）
       pos: 'follow',   // 位置：follow 跟一般訊息一樣 / left 靠左 / center 置中 / right 靠右
+      x: 0, y: 0,      // 整則通知的位移（頭像、名稱框、對話框一起移）
+      stag: { on: false, a: { x: 0, y: 0 }, n: { x: 0, y: 0 }, b: { x: 0, y: 0 } },   // 通知框自己的錯位（關閉時跟一般訊息一樣）
+      size: 0, msgSize: 92,   // 通知文字大小（0 = 跟一般訊息 / 通知框文字設定）；觀眾留言的大小（% ）
       // 通知框自己的文字（on 關閉時跟一般訊息一樣）
       font: { on: false, family: 'sans-serif', color: '#ffffff', size: 16, weight: 700, align: 'left', fx: makeTextFx(),
               nameOn: false, nameColor: '#ffffff', nameSize: 15 },
@@ -3427,6 +3452,9 @@ ${S(' .meta::before')} {
   };
   const flipText = { left: 'right', right: 'left', center: 'center' };
 
+  /* 錯位：平常讀全域設定；產生通知框的規則時暫時換成通知框自己的（OFS） */
+  let OFS = null;
+  const oA = k => OFS ? OFS.a[k] : (+A[k] || 0), oN = k => OFS ? OFS.n[k] : (+N[k] || 0), oB = k => OFS ? OFS.b[k] : (+B[k] || 0);
   /* 同框模式：整則訊息 = 對話框，頭像與鏈條用絕對定位掛在外側，並用 margin 讓出空間 */
   const inlineSideBlock = (rows, side, avatarId, phColor, bo = bubOpts, ex = {}) => {
     const R = side === 'right', mirror = R && s.sides.mirrorDeco;
@@ -3445,8 +3473,8 @@ ${S(' .meta::before')} {
   margin-right: ${space('right')}px;${L.flow === 'vertical' ? `
   align-self: ${selfAlign};` : ''}
   text-align: ${R ? flipText[L.textAlign] : L.textAlign};
-  top: ${B.y}px;
-  left: ${R ? -B.x : B.x}px;
+  top: ${oB('y')}px;
+  left: ${R ? -oB('x') : oB('x')}px;
   animation: ${animValue(s, side)};
 }`);
     // 名稱：跟著文字（上方 / 前方）或九宮格定位；X / 旋轉在右側訊息鏡像
@@ -3484,8 +3512,8 @@ ${S(' .meta::before')} {
       const other = avSide === 'left' ? 'right' : 'left';
       const av = avatarLayers(avatarId, phColor, mirror, ex.avGrid);
       out.push(`${sub(rows, '::before')} {
-  ${avSide}: ${rnd(-(avBox + L.innerGap + avM + bwSide(avSide)) + A.x)}px;   /* x 為正 → 往對話框方向 */
-  top: ${rnd(-(avM + bw.t) + A.y)}px;
+  ${avSide}: ${rnd(-(avBox + L.innerGap + avM + bwSide(avSide)) + oA('x'))}px;   /* x 為正 → 往對話框方向 */
+  top: ${rnd(-(avM + bw.t) + oA('y'))}px;
   ${other}: auto;
   transform: ${av.flip ? 'scaleX(-1)' : 'none'};
   ${av.css}
@@ -3561,14 +3589,14 @@ ${sel} {
 }`);
     out.push(`${sub(rows, ' .meta')} {
   justify-self: ${R ? flipAlign[N.align] : N.align};
-  transform: translate(${R ? -N.x : N.x}px, ${N.y}px);${npW > 0 ? `
+  transform: translate(${R ? -oN('x') : oN('x')}px, ${oN('y')}px);${npW > 0 ? `
   width: ${npW}px;                  /* 固定寬：名稱在框內依「框內位置」排列 */
   justify-content: ${(R ? jcFlip : jc)[NP.inAlign || 'center']};` : ''}
 }
 ${sub(rows, ' .message')} {
   text-align: ${R ? flipText[L.textAlign] : L.textAlign};
-  top: ${B.y}px;                    /* 錯位用 top/left，不用 transform（transform 會建立堆疊環境） */
-  left: ${R ? -B.x : B.x}px;
+  top: ${oB('y')}px;                    /* 錯位用 top/left，不用 transform（transform 會建立堆疊環境） */
+  left: ${R ? -oB('x') : oB('x')}px;
 }`);
 
     boxDeco(rows, 'meta', ex.np || npOpts, mirror);
@@ -3578,7 +3606,7 @@ ${sub(rows, ' .message')} {
     if (A.enabled) {
       const av = avatarLayers(avatarId, phColor, mirror, ex.avGrid);
       out.push(`${sub(rows, '::before')} {
-  transform: translate(${R ? -A.x : A.x}px, ${A.y}px)${av.flip ? ' scaleX(-1)' : ''};
+  transform: translate(${R ? -oA('x') : oA('x')}px, ${oA('y')}px)${av.flip ? ' scaleX(-1)' : ''};
   ${av.css}
 }`);
     }
@@ -3951,11 +3979,22 @@ ${parSel('even')} .name { color: ${ANP.nameColor} !important; }` : ''}`);
   }
 
   /* ---------- 通知框位置（只有 StreamElements 版與預覽：opts.alerts）---------- */
-  if (opts.alerts && s.alerts && s.alerts.pos && s.alerts.pos !== 'follow') {
-    const AP = s.alerts.pos;
-    out.push(`/* ===== 通知框：${{ left: '靠左', center: '置中', right: '靠右' }[AP] || AP} ===== */`);
-    sideBlock(['#log > div.cg-alert'], AP === 'right' ? 'right' : 'left', baseAvatar, '#8a8a8a');
-    if (AP === 'center' && vertical) out.push(`#log > div.cg-alert { align-self: center !important; justify-content: center !important; }`);
+  if (opts.alerts && s.alerts) {
+    const AL2 = s.alerts, AP = AL2.pos || 'follow', ST = AL2.stag || {};
+    const dx = +AL2.x || 0, dy = +AL2.y || 0;
+    const own = !!ST.on, moved = own || dx || dy;
+    if (AP !== 'follow' || moved) {
+      const base = k => own ? (ST[k] || {}) : { a: A, n: N, b: B }[k];
+      const pt = (k, add) => ({ x: (+base(k).x || 0) + dx, y: (+base(k).y || 0) + dy });
+      OFS = { a: pt('a'), n: pt('n'), b: pt('b') };
+      out.push(`/* ===== 通知框：${{ follow: '位置跟一般訊息', left: '靠左', center: '置中', right: '靠右' }[AP] || AP}${own ? '・獨立錯位' : ''}${dx || dy ? `・整體位移 ${dx}, ${dy}` : ''} ===== */`);
+      const AS = '#log > div.cg-alert';
+      if (AP !== 'follow') sideBlock([AS], AP === 'right' ? 'right' : 'left', baseAvatar, '#8a8a8a');
+      else if (SM === 'alternate') for (const par of ['odd', 'even']) sideBlock([AS + parSel(par).slice('#log > div'.length)], sideOf(par), baseAvatar, '#8a8a8a');
+      else sideBlock([AS], SM, baseAvatar, '#8a8a8a');
+      OFS = null;
+      if (AP === 'center' && vertical) out.push(`${AS} { align-self: center !important; justify-content: center !important; }`);
+    }
   }
 
   /* ---------- 身分造型（需要 JS 標記）----------
@@ -4675,7 +4714,7 @@ function ocExtraCSS(s, css, userAvatar) {
 /* ===== 頁面基本設定（OneComme / StreamElements 版） ===== */
 html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; }
 #log > div .cg-paid { font-weight: 700; margin-right: .4em; }
-#log > div .cg-alert-msg { opacity: .85; font-size: .92em; }`;
+#log > div .cg-alert-msg { opacity: .85; }`;
   if (userAvatar && A.enabled) {
     x += `
 /* 觀眾頭像：和設定的頭像同一個位置（規則從頭像複製過來），放在頭像裝飾的下面 */
@@ -5078,13 +5117,15 @@ function alertCSS(s) {
   if (+A.height) sz.push(`min-height: ${+A.height}px !important;`);
   if (sz.length) out.push(`${tgt} { ${sz.join(' ')} }`);
   if (!A.showName) out.push(`#log > div.cg-alert .meta { display: none !important; }`);
+  if (+A.size > 0) out.push(`#log > div.cg-alert .message { font-size: ${+A.size}px !important; }`);
+  out.push(`#log > div.cg-alert .cg-alert-msg { font-size: ${(+A.msgSize || 92) / 100}em; }`);
   const T = A.font;
   if (T && T.on) {
     const fx = [];
     if (+T.fx.stroke > 0) fx.push(`-webkit-text-stroke: ${+T.fx.stroke}px ${T.fx.strokeColor};`, 'paint-order: stroke fill;');
     if (+T.fx.shadow > 0 || +T.fx.sx || +T.fx.sy) fx.push(`text-shadow: ${+T.fx.sx || 0}px ${+T.fx.sy || 0}px ${+T.fx.shadow || 0}px ${hexA(T.fx.shadowColor, T.fx.shadowAlpha ?? 70)};`);
     out.push(`#log > div.cg-alert { text-align: ${T.align} !important; }
-#log > div.cg-alert .message { font-family: ${T.family} !important; font-size: ${+T.size || 16}px !important; font-weight: ${+T.weight || 400} !important; color: ${T.color} !important; text-align: ${T.align} !important;${fx.length ? ' ' + fx.join(' ') : ' -webkit-text-stroke: 0; text-shadow: none;'} }
+#log > div.cg-alert .message { font-family: ${T.family} !important; font-weight: ${+T.weight || 400} !important; color: ${T.color} !important; text-align: ${T.align} !important;${fx.length ? ' ' + fx.join(' ') : ' -webkit-text-stroke: 0; text-shadow: none;'} }
 #log > div.cg-alert .message .cg-alert-msg { color: inherit; }`);
     if (T.nameOn) out.push(`#log > div.cg-alert .name { color: ${T.nameColor} !important; font-size: ${+T.nameSize || 15}px !important; }`);
   }
