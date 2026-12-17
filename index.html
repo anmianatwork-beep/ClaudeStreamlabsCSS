@@ -3692,7 +3692,7 @@ ${sub(rows, ' .message')} {
   flex-wrap: nowrap;
   align-items: flex-end;
   justify-content: flex-end;
-  overflow: hidden;
+  overflow: visible;   /* 不裁切：裝飾、疊紙、底圖可以超出訊息（舊訊息超出畫面的部分由 OBS 來源裁掉） */
   padding-top: ${Math.max(avM, slotMargin(s.slots.bubble), slotMargin(s.slots.nameplate), ...decoRoles.map(r => Math.max(slotMargin(r.slots.bubble), slotMargin(r.slots.nameplate))))}px;   /* 預留裝飾浮出的空間 */`}${T.enabled ? `
   /* 3D 透視與傾斜：perspective() 寫在 transform 裡，不依賴外層容器 */
   transform: perspective(${T.perspective}px) rotateX(${T.rx}deg) rotateY(${T.ry}deg) rotateZ(${T.rz}deg);
